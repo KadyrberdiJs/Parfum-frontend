@@ -1,23 +1,24 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { CartDrawer } from './components/CartDrawer'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Footer } from './components/Footer'
 import { Header, MobileMenu } from './components/Header'
 import { SearchOverlay } from './components/SearchOverlay'
 import { matchPath, RouterProvider, useRouter } from './lib/router'
-import { AccountPage } from './pages/AccountPage'
-import { CheckoutPage } from './pages/CheckoutPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductPage } from './pages/ProductPage'
 import { ShopPage } from './pages/ShopPage'
-import { ThanksPage } from './pages/ThanksPage'
 import { AuthProvider } from './state/auth'
 import { CartProvider, useCart } from './state/cart'
 import { SavedProvider } from './state/saved'
 import { SiteProvider } from './state/site'
 
-// The admin panel is its own bundle, so shoppers never download it.
+// Code-split admin and secondary flows so shoppers download less JS on initial load.
 const AdminApp = lazy(() => import('./admin/AdminApp'))
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })))
+const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })))
+const ThanksPage = lazy(() => import('./pages/ThanksPage').then((m) => ({ default: m.ThanksPage })))
 
 function Page() {
   const { pathname } = useRouter()
@@ -48,6 +49,9 @@ function Layout() {
   const locked = searchOpen || menuOpen || cart.isOpen
   useEffect(() => {
     document.body.style.overflow = locked ? 'hidden' : ''
+    return () => {
+      document.body.style.overflow = ''
+    }
   }, [locked])
 
   return (
@@ -57,7 +61,9 @@ function Layout() {
       </a>
       <Header onSearch={() => setSearchOpen(true)} onMenu={() => setMenuOpen(true)} />
       <main id="main">
-        <Page />
+        <Suspense fallback={<section className="ctn sec" aria-busy="true" />}>
+          <Page />
+        </Suspense>
       </main>
       <Footer />
       {menuOpen && <MobileMenu onClose={() => setMenuOpen(false)} />}
@@ -100,8 +106,10 @@ function Root() {
 
 export default function App() {
   return (
-    <RouterProvider>
-      <Root />
-    </RouterProvider>
+    <ErrorBoundary>
+      <RouterProvider>
+        <Root />
+      </RouterProvider>
+    </ErrorBoundary>
   )
 }

@@ -20,6 +20,20 @@ type RouterValue = Location & {
 
 const RouterContext = createContext<RouterValue | null>(null)
 
+const SAFE_EXTERNAL = /^(https?:\/\/|mailto:|tel:)/i
+
+export function isSafeInternalPath(path: string | null | undefined): path is string {
+  return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')
+}
+
+function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 function readLocation(): Location {
   return {
     pathname: window.location.pathname,
@@ -31,7 +45,7 @@ function readLocation(): Location {
 // Scrolls to #anchor once the new page has rendered, otherwise to the top.
 function scrollAfterNavigation(hash: string) {
   requestAnimationFrame(() => {
-    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
+    const target = hash ? document.getElementById(safeDecode(hash.slice(1))) : null
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
     else window.scrollTo({ top: 0 })
   })
@@ -53,9 +67,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, [initialHash])
 
   const navigate = useCallback((to: string, options: NavigateOptions = {}) => {
+    if (!isSafeInternalPath(to) && !SAFE_EXTERNAL.test(to)) return
     const url = new URL(to, window.location.href)
     if (url.origin !== window.location.origin) {
-      window.location.href = to
+      if (SAFE_EXTERNAL.test(url.href)) window.location.href = url.href
       return
     }
     const next = url.pathname + url.search + url.hash
@@ -100,7 +115,7 @@ export function matchPath(pattern: string, pathname: string): Record<string, str
   if (patternParts.length !== pathParts.length) return null
   const params: Record<string, string> = {}
   for (const [index, part] of patternParts.entries()) {
-    if (part.startsWith(':')) params[part.slice(1)] = decodeURIComponent(pathParts[index])
+    if (part.startsWith(':')) params[part.slice(1)] = safeDecode(pathParts[index])
     else if (part !== pathParts[index]) return null
   }
   return params
@@ -132,9 +147,10 @@ export function Link({ to, replace, onClick, children, ...rest }: LinkProps) {
   )
 }
 
-// Internal paths use the router; anything else opens in a new tab.
+// Internal paths use the router; safe external links open in a new tab.
 export function SmartLink({ to, children, ...rest }: Omit<LinkProps, 'to'> & { to: string }) {
-  if (to.startsWith('/')) return <Link to={to} {...rest}>{children}</Link>
+  if (isSafeInternalPath(to)) return <Link to={to} {...rest}>{children}</Link>
+  if (!SAFE_EXTERNAL.test(to)) return <span className={rest.className}>{children}</span>
   return (
     <a href={to} target="_blank" rel="noopener noreferrer" {...rest}>
       {children}

@@ -5,7 +5,7 @@ import type { OrderStatus } from '../../lib/types'
 import { dateTime, ORDER_STATUS, tmt } from '../format'
 import { OrderModal } from '../OrderModal'
 import type { AdminOrder } from '../types'
-import { Badge, Button, Card, cx, EmptyState, ErrorNote, Input, Loading, PageHeader, errorText } from '../ui'
+import { Badge, Button, Card, cx, EmptyState, ErrorNote, Input, Loading, PageHeader, errorText, useUi } from '../ui'
 
 const PAGE = 50
 const FILTERS: Array<{ value: OrderStatus | ''; label: string }> = [
@@ -17,6 +17,7 @@ const FILTERS: Array<{ value: OrderStatus | ''; label: string }> = [
 ]
 
 export function OrdersPage() {
+  const { toast } = useUi()
   const [params, setParams] = useSearchParams()
   const status = (params.get('status') ?? '') as OrderStatus | ''
   const [orders, setOrders] = useState<AdminOrder[] | null>(null)
@@ -52,6 +53,8 @@ export function OrdersPage() {
       setOrders((current) => [...(current ?? []), ...next])
       setHasMore(next.length === PAGE)
       setPage(page + 1)
+    } catch (caught) {
+      toast(errorText(caught), 'error')
     } finally {
       setLoadingMore(false)
     }
@@ -65,15 +68,15 @@ export function OrdersPage() {
   return (
     <>
       <PageHeader title="Orders" description="Call each new order to confirm it and agree the delivery fee, then mark it completed once delivered or collected." actions={<Button onClick={() => setVersion((value) => value + 1)}>Refresh</Button>} />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1 rounded-lg bg-stone-100 p-1" role="tablist" aria-label="Filter by status">
+      <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-stone-200/70 p-1 sm:rounded-lg" role="tablist" aria-label="Filter by status">
           {FILTERS.map((filter) => (
             <button
               key={filter.value}
               role="tab"
               aria-selected={status === filter.value}
               onClick={() => setParams({ status: filter.value || null })}
-              className={cx('h-8 rounded-md px-3 text-[13px]', status === filter.value ? 'bg-white font-medium shadow-sm' : 'text-stone-600 hover:text-stone-900')}
+              className={cx('h-9 shrink-0 rounded-lg px-3 text-[13px] whitespace-nowrap sm:h-8 sm:rounded-md', status === filter.value ? 'bg-white font-medium text-stone-900 shadow-sm' : 'text-stone-600 hover:text-stone-900')}
             >
               {filter.label}
             </button>
@@ -89,45 +92,90 @@ export function OrdersPage() {
           {shown.length === 0 ? (
             <EmptyState title={search ? 'No order matches your search' : 'No orders here yet'} description={status === 'PENDING' ? 'New orders from the website appear here until you confirm them.' : undefined} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left">
-                <thead className="border-b border-stone-200 text-xs text-stone-500">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Order</th>
-                    <th className="px-5 py-3 font-medium">Customer</th>
-                    <th className="px-5 py-3 font-medium">Receive</th>
-                    <th className="px-5 py-3 font-medium">Items</th>
-                    <th className="px-5 py-3 text-right font-medium">Total</th>
-                    <th className="px-5 py-3 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100">
-                  {shown.map((order) => (
-                    <tr key={order.id} onClick={() => setOpen(order)} className="cursor-pointer hover:bg-stone-50">
-                      <td className="px-5 py-3">
-                        <button className="font-medium text-stone-900 hover:underline" onClick={() => setOpen(order)}>
-                          #{order.id}
-                        </button>
-                        <span className="block text-xs text-stone-500">{dateTime(order.createdAt)}</span>
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className="block font-medium">{order.fullName}</span>
-                        <span className="block text-xs text-stone-500">{order.phone}</span>
-                      </td>
-                      <td className="px-5 py-3 text-stone-600">{order.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup'}</td>
-                      <td className="px-5 py-3 text-stone-600">
-                        {order.items.reduce((sum, item) => sum + item.quantity, 0)}
-                        {order.giftPackageName && <span className="ml-2"><Badge tone="brand">Gift</Badge></span>}
-                      </td>
-                      <td className="px-5 py-3 text-right">{tmt(order.total)}</td>
-                      <td className="px-5 py-3">
-                        <Badge tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Badge>
-                      </td>
+            <>
+              {/* Mobile list */}
+              <ul className="divide-y divide-stone-100 md:hidden">
+                {shown.map((order) => {
+                  const count = order.items.reduce((sum, item) => sum + item.quantity, 0)
+                  return (
+                    <li key={order.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpen(order)}
+                        className="flex w-full flex-col gap-1.5 px-4 py-3.5 text-left active:bg-stone-50"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="flex min-w-0 items-baseline gap-2">
+                            <span className="shrink-0 text-xs font-medium text-stone-500">#{order.id}</span>
+                            <span className="truncate font-medium text-stone-900">{order.fullName}</span>
+                          </span>
+                          <span className="shrink-0 text-sm font-semibold text-stone-900">{tmt(order.total)}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
+                          <span>{order.phone}</span>
+                          <span>·</span>
+                          <span>{order.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup'}</span>
+                          <span>·</span>
+                          <span>
+                            {count} item{count === 1 ? '' : 's'}
+                          </span>
+                          {order.giftPackageName && <Badge tone="brand">Gift</Badge>}
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <span className="text-xs text-stone-400">{dateTime(order.createdAt)}</span>
+                          <Badge tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Badge>
+                        </div>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[720px] text-left">
+                  <thead className="border-b border-stone-200 text-xs text-stone-500">
+                    <tr>
+                      <th className="px-5 py-3 font-medium">Order</th>
+                      <th className="px-5 py-3 font-medium">Customer</th>
+                      <th className="px-5 py-3 font-medium">Receive</th>
+                      <th className="px-5 py-3 font-medium">Items</th>
+                      <th className="px-5 py-3 text-right font-medium">Total</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {shown.map((order) => (
+                      <tr key={order.id} onClick={() => setOpen(order)} className="cursor-pointer hover:bg-stone-50">
+                        <td className="px-5 py-3">
+                          <button className="font-medium text-stone-900 hover:underline" onClick={() => setOpen(order)}>
+                            #{order.id}
+                          </button>
+                          <span className="block text-xs text-stone-500">{dateTime(order.createdAt)}</span>
+                        </td>
+                        <td className="px-5 py-3">
+                          <span className="block font-medium">{order.fullName}</span>
+                          <span className="block text-xs text-stone-500">{order.phone}</span>
+                        </td>
+                        <td className="px-5 py-3 text-stone-600">{order.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup'}</td>
+                        <td className="px-5 py-3 text-stone-600">
+                          {order.items.reduce((sum, item) => sum + item.quantity, 0)}
+                          {order.giftPackageName && (
+                            <span className="ml-2">
+                              <Badge tone="brand">Gift</Badge>
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3 text-right">{tmt(order.total)}</td>
+                        <td className="px-5 py-3">
+                          <Badge tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
           {hasMore && (
             <div className="border-t border-stone-100 p-3 text-center">

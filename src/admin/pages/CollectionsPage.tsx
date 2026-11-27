@@ -79,18 +79,20 @@ export function CollectionsPage() {
           ) : (
             <ul className="divide-y divide-stone-100">
               {collections.data.map((collection) => (
-                <li key={collection.id} className="flex items-center gap-3 px-5 py-3">
+                <li key={collection.id} className="flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5">
                   <button className="min-w-0 flex-1 text-left" onClick={() => open(collection)}>
-                    <span className="flex items-center gap-2">
-                      <span className="font-medium">{collection.name}</span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-medium text-stone-900">{collection.name}</span>
                       {!collection.isActive && <Badge>Hidden</Badge>}
                     </span>
                     <span className="block truncate text-xs text-stone-500">
                       {collection._count.products} product{collection._count.products === 1 ? '' : 's'} · /shop?collection={collection.slug}
                     </span>
                   </button>
-                  <IconButton label={`Edit ${collection.name}`} icon="edit" onClick={() => open(collection)} />
-                  <IconButton label={`Delete ${collection.name}`} icon="trash" onClick={() => void remove(collection)} />
+                  <div className="flex flex-none items-center">
+                    <IconButton label={`Edit ${collection.name}`} icon="edit" onClick={() => open(collection)} />
+                    <IconButton label={`Delete ${collection.name}`} icon="trash" onClick={() => void remove(collection)} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -133,12 +135,12 @@ export function CollectionsPage() {
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <p className="mb-2 text-[13px] font-medium text-stone-700">In this collection ({draft.productIds.length}) — shown in this order</p>
-                <ul className="max-h-80 divide-y divide-stone-100 overflow-y-auto rounded-md border border-stone-200">
+                <ul className="max-h-56 divide-y divide-stone-100 overflow-y-auto overscroll-contain rounded-lg border border-stone-200 md:max-h-80 sm:rounded-md">
                   {draft.productIds.length === 0 && <li className="px-3 py-6 text-center text-[13px] text-stone-500">Add fragrances from the list.</li>}
                   {draft.productIds.map((id, index) => {
                     const product = byId.get(id)
                     return (
-                      <li key={id} className="flex items-center gap-2 px-2 py-1.5">
+                      <li key={id} className="flex items-center gap-2 px-2.5 py-2 sm:px-2 sm:py-1.5">
                         <ProductThumb product={product} />
                         <span className="min-w-0 flex-1 truncate text-[13px]">{product?.name ?? `#${id}`}</span>
                         <IconButton label="Move up" icon="up" disabled={index === 0} onClick={() => move(index, -1)} />
@@ -151,17 +153,17 @@ export function CollectionsPage() {
               </div>
               <div>
                 <Input type="search" placeholder="Find a fragrance to add" value={search} onChange={(event) => setSearch(event.target.value)} className="mb-2" aria-label="Find a fragrance" />
-                <ul className="max-h-[17.5rem] divide-y divide-stone-100 overflow-y-auto rounded-md border border-stone-200">
+                <ul className="max-h-52 divide-y divide-stone-100 overflow-y-auto overscroll-contain rounded-lg border border-stone-200 md:max-h-[17.5rem] sm:rounded-md">
                   {!products.data && <li className="px-3 py-6 text-center text-[13px] text-stone-500">Loading…</li>}
                   {available.map((product) => (
                     <li key={product.id}>
-                      <button className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-stone-50" onClick={() => setDraft({ ...draft, productIds: [...draft.productIds, product.id] })}>
+                      <button className="flex w-full items-center gap-2 px-2.5 py-2 text-left hover:bg-stone-50 active:bg-stone-50 sm:px-2 sm:py-1.5" onClick={() => setDraft({ ...draft, productIds: [...draft.productIds, product.id] })}>
                         <ProductThumb product={product} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13px]">{product.name}</span>
                           <span className="block truncate text-xs text-stone-500">{product.brand}</span>
                         </span>
-                        <span className="text-xs text-brand-700">Add</span>
+                        <span className="shrink-0 rounded-md bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">Add</span>
                       </button>
                     </li>
                   ))}

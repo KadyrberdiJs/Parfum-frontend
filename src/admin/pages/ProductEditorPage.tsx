@@ -9,10 +9,32 @@ import type { AdminCategory, AdminProduct, Shop, StockMovement } from '../types'
 import { Badge, Button, Card, errorText, ErrorNote, Field, IconButton, Input, Loading, PageHeader, Select, Spinner, Textarea, Toggle, slugify, useApi, useUi } from '../ui'
 
 type SizeRow = { key: string; id?: number; ml: string; price: string }
+type PendingImage = { key: string; file: File; url: string }
+type GalleryItem = { key: string; url: string }
 const STANDARD_SIZES = [10, 20, 30, 50]
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
 let rowKey = 0
+let pendingImageKey = 0
 const newRow = (ml: number | string, price = '', id?: number): SizeRow => ({ key: `r${rowKey++}`, id, ml: String(ml), price })
+
+function filterValidImages(files: FileList | null, toast: (message: string, tone?: 'success' | 'error') => void): File[] {
+  if (!files?.length) return []
+  const valid: File[] = []
+  for (const file of Array.from(files)) {
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      toast(`${file.name}: choose a JPEG, PNG, WebP or AVIF image.`, 'error')
+      continue
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast(`${file.name}: images can be at most 10 MB.`, 'error')
+      continue
+    }
+    valid.push(file)
+  }
+  return valid
+}
 
 function flattenCategories(list: AdminCategory[]): AdminCategory[] {
   return list.flatMap((category) => [category, ...(category.children ?? []).map((child) => ({ ...child, name: `${category.name} › ${child.name}` }))])
@@ -37,8 +59,50 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
   const [sizes, setSizes] = useState<SizeRow[]>(() => STANDARD_SIZES.map((ml) => newRow(ml)))
   const [perMl, setPerMl] = useState('')
   const [initialStock, setInitialStock] = useState('')
+  const [pendingImages, setPendingImages] = useState<PendingImage[]>([])
+  const objectUrlsRef = useRef<Set<string>>(new Set())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const urls = objectUrlsRef.current
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url)
+      urls.clear()
+    }
+  }, [])
+
+  const addPendingImages = (files: FileList | null) => {
+    const valid = filterValidImages(files, toast)
+    if (!valid.length) return
+    const next = valid.map((file) => {
+      const url = URL.createObjectURL(file)
+      objectUrlsRef.current.add(url)
+      return { key: `img${pendingImageKey++}`, file, url }
+    })
+    setPendingImages((current) => [...current, ...next])
+  }
+
+  const reorderPendingImage = (from: number, to: number) => {
+    if (from === to) return
+    setPendingImages((current) => {
+      const next = [...current]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+  }
+
+  const removePendingImage = (index: number) => {
+    setPendingImages((current) => {
+      const target = current[index]
+      if (target) {
+        URL.revokeObjectURL(target.url)
+        objectUrlsRef.current.delete(target.url)
+      }
+      return current.filter((_, i) => i !== index)
+    })
+  }
 
   // Fill the form once the product arrives.
   useEffect(() => {
@@ -58,6 +122,37 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
   useEffect(() => {
     if (isNew && shops.data?.length === 1 && !shopId) setShopId(String(shops.data[0].id))
   }, [isNew, shops.data, shopId])
+
+  const isDirty = (() => {
+    if (isNew) {
+      return Boolean(name.trim() || brand.trim() || description.trim() || categoryId || initialStock || pendingImages.length > 0 || sizes.some((row) => row.price.trim()))
+    }
+    const loaded = product.data
+    if (!loaded) return false
+    const loadedSizes = [...loaded.variants].sort((a, b) => a.ml - b.ml)
+    const sizesChanged =
+      sizes.length !== loadedSizes.length ||
+      sizes.some((row, index) => row.id !== loadedSizes[index]?.id || Number(row.ml) !== loadedSizes[index]?.ml || Number(row.price) !== Number(loadedSizes[index]?.price))
+    return (
+      name !== loaded.name ||
+      slug !== loaded.slug ||
+      brand !== (loaded.brand ?? '') ||
+      description !== (loaded.description ?? '') ||
+      categoryId !== String(loaded.categoryId) ||
+      isActive !== loaded.isActive ||
+      sizesChanged
+    )
+  })()
+
+  useEffect(() => {
+    if (!isDirty) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty])
 
   const categoryOptions = flattenCategories(categories.data ?? [])
 
@@ -106,7 +201,18 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
           method: 'POST',
           body: { ...base, shopId: Number(shopId), stockMl: initialStock ? Number(initialStock) : 0, variants: sizes.map((row) => ({ ml: Number(row.ml), price: Number(row.price) })) },
         })
-        toast('Product created. Now add a photo of the original bottle.')
+        if (pendingImages.length > 0) {
+          try {
+            const form = new FormData()
+            for (const item of pendingImages) form.append('images', item.file)
+            await apiUpload<Image[]>(`/products/${created.id}/images`, form, 'POST')
+            toast('Product created.')
+          } catch (uploadError) {
+            toast(`Product created, but photos could not be uploaded: ${errorText(uploadError)}`, 'error')
+          }
+        } else {
+          toast('Product created. You can add photos anytime.')
+        }
         navigate(`/admin/products/${created.id}`, { replace: true })
       } else {
         const existing = product.data!.variants
@@ -153,23 +259,36 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
   if (!isNew && !product.data) return <Loading />
 
   return (
-    <form onSubmit={save} noValidate>
+    <form onSubmit={save} noValidate className="pb-20 lg:pb-0">
       <PageHeader
         back={
-          <Link to="/admin/products" className="mb-2 inline-flex items-center gap-1 text-[13px] text-stone-500 hover:text-stone-900">
+          <Link
+            to="/admin/products"
+            onClick={(event) => {
+              if (!isDirty) return
+              event.preventDefault()
+              void confirm({
+                title: 'Discard unsaved changes?',
+                message: 'Your edits to this product have not been saved yet.',
+                confirmLabel: 'Discard',
+                danger: true,
+              }).then((ok) => ok && navigate('/admin/products'))
+            }}
+            className="mb-2 hidden items-center gap-1 text-[13px] text-stone-500 hover:text-stone-900 lg:inline-flex"
+          >
             <Icon name="left" size={14} /> Products
           </Link>
         }
         title={isNew ? 'New product' : name || 'Product'}
-        description={isNew ? 'Name, sizes and prices first — photos and stock can be added right after.' : undefined}
+        description={isNew ? 'Add the fragrance details, sizes, prices and photos.' : undefined}
         actions={
           <>
             {!isNew && product.data?.isActive && (
-              <a href={`/products/${product.data.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm text-stone-600 hover:bg-stone-100">
+              <a href={`/products/${product.data.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 text-sm text-stone-700 hover:bg-stone-50 lg:border-0 lg:bg-transparent lg:text-stone-600 lg:hover:bg-stone-100">
                 <Icon name="external" size={16} /> View in shop
               </a>
             )}
-            <Button type="submit" variant="primary" loading={saving}>
+            <Button type="submit" variant="primary" loading={saving} className="hidden lg:inline-flex">
               {isNew ? 'Create product' : 'Save changes'}
             </Button>
           </>
@@ -225,15 +344,62 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
           </Card>
 
           <Card title="Sizes and prices" description="Every size has its own price. The shop shows the price per ml from the smallest size.">
-            <div className="mb-4 flex flex-wrap items-end gap-2 rounded-md bg-stone-50 p-3">
-              <Field label="Quick fill: price per ml (TMT)" htmlFor="p-perml" className="w-56">
+            <div className="mb-4 flex flex-col gap-2 rounded-xl bg-stone-50 p-3 sm:flex-row sm:items-end sm:rounded-md">
+              <Field label="Quick fill: price per ml (TMT)" htmlFor="p-perml" className="flex-1 sm:max-w-[224px]">
                 <Input id="p-perml" type="number" min="0" step="0.01" inputMode="decimal" value={perMl} placeholder="12" onChange={(event) => setPerMl(event.target.value)} />
               </Field>
-              <Button type="button" onClick={applyPerMl}>
+              <Button type="button" onClick={applyPerMl} className="w-full sm:w-auto">
                 Fill all prices
               </Button>
             </div>
-            <div className="overflow-hidden rounded-md border border-stone-200">
+
+            {/* Mobile size cards */}
+            <div className="flex flex-col gap-2.5 sm:hidden">
+              {sizes.map((row) => {
+                const ml = Number(row.ml)
+                const price = Number(row.price)
+                return (
+                  <div key={row.key} className="rounded-xl border border-stone-200 bg-stone-50/40 p-3">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-stone-600">Size (ml)</span>
+                        <Input
+                          aria-label="Size in ml"
+                          type="number"
+                          min="1"
+                          step="1"
+                          inputMode="numeric"
+                          value={row.ml}
+                          onChange={(event) => setSizes((rows) => rows.map((item) => (item.key === row.key ? { ...item, ml: event.target.value } : item)))}
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-stone-600">Price (TMT)</span>
+                        <Input
+                          aria-label={`Price for ${row.ml} ml`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          inputMode="decimal"
+                          value={row.price}
+                          onChange={(event) => setSizes((rows) => rows.map((item) => (item.key === row.key ? { ...item, price: event.target.value } : item)))}
+                        />
+                      </label>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-500">
+                      <span className="truncate">
+                        {ml > 0 ? bottleName(ml) : 'Enter size'}
+                        {ml > 0 && price > 0 ? ` · ${tmt(Math.round((price / ml) * 100) / 100)}/ml` : ''}
+                      </span>
+                      <IconButton type="button" label={`Remove ${row.ml} ml`} icon="trash" className="-mr-1.5" onClick={() => setSizes((rows) => rows.filter((item) => item.key !== row.key))} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop size table */}
+            <div className="hidden overflow-hidden rounded-md border border-stone-200 sm:block">
               <table className="w-full text-left">
                 <thead className="bg-stone-50 text-xs text-stone-500">
                   <tr>
@@ -273,7 +439,17 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
             </Button>
           </Card>
 
-          {!isNew && productId !== null && <ImagesCard productId={productId} images={product.data!.images} onChange={(images) => product.setData((current) => (current ? { ...current, images } : current))} />}
+          {isNew ? (
+            <ImagesGalleryCard
+              items={pendingImages}
+              busy={saving}
+              onAdd={addPendingImages}
+              onReorder={reorderPendingImage}
+              onRemove={removePendingImage}
+            />
+          ) : (
+            productId !== null && <ImagesCard productId={productId} images={product.data!.images} onChange={(images) => product.setData((current) => (current ? { ...current, images } : current))} />
+          )}
         </div>
 
         <div className="flex flex-col gap-6">
@@ -292,12 +468,19 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
           {!isNew && (
             <Card title="Delete">
               <p className="mb-3 text-[13px] text-stone-500">Products with history are hidden instead of deleted.</p>
-              <Button type="button" variant="danger" icon="trash" onClick={() => void remove()}>
+              <Button type="button" variant="danger" icon="trash" className="w-full sm:w-auto" onClick={() => void remove()}>
                 Delete product
               </Button>
             </Card>
           )}
         </div>
+      </div>
+
+      {/* Mobile sticky save bar above bottom navigation */}
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-stone-200 bg-white/95 px-4 py-2.5 backdrop-blur-md lg:hidden">
+        <Button type="submit" variant="primary" loading={saving} className="w-full">
+          {isNew ? 'Create product' : 'Save changes'}
+        </Button>
       </div>
     </form>
   )
@@ -305,7 +488,6 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
 
 function ImagesCard({ productId, images, onChange }: { productId: number; images: Image[]; onChange: (images: Image[]) => void }) {
   const { toast, confirm } = useUi()
-  const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
 
   const run = async (task: () => Promise<Image[]>, done?: string) => {
@@ -321,61 +503,149 @@ function ImagesCard({ productId, images, onChange }: { productId: number; images
   }
 
   const upload = (files: FileList | null) => {
-    if (!files?.length) return
+    const valid = filterValidImages(files, toast)
+    if (!valid.length) return
     const form = new FormData()
-    for (const file of Array.from(files)) form.append('images', file)
-    void run(() => apiUpload<Image[]>(`/products/${productId}/images`, form, 'POST'), files.length > 1 ? 'Photos added.' : 'Photo added.')
+    for (const file of valid) form.append('images', file)
+    void run(() => apiUpload<Image[]>(`/products/${productId}/images`, form, 'POST'), valid.length > 1 ? 'Photos added.' : 'Photo added.')
   }
-  const move = (index: number, delta: number) => {
+  const reorder = (from: number, to: number) => {
+    if (from === to) return
     const ids = images.map((image) => image.id)
-    const [moved] = ids.splice(index, 1)
-    ids.splice(index + delta, 0, moved)
+    const [moved] = ids.splice(from, 1)
+    ids.splice(to, 0, moved)
     void run(() => api<Image[]>(`/products/${productId}/images/order`, { method: 'PATCH', body: { imageIds: ids } }))
   }
-  const remove = async (image: Image) => {
+  const remove = async (index: number) => {
+    const image = images[index]
+    if (!image) return
     if (!(await confirm({ title: 'Remove this photo?', message: 'It is deleted from the shop.', confirmLabel: 'Remove', danger: true }))) return
     void run(() => api<Image[]>(`/products/${productId}/images/${image.id}`, { method: 'DELETE' }), 'Photo removed.')
   }
 
   return (
+    <ImagesGalleryCard
+      items={images.map((image) => ({ key: String(image.id), url: image.url }))}
+      busy={busy}
+      onAdd={upload}
+      onReorder={reorder}
+      onRemove={(index) => void remove(index)}
+    />
+  )
+}
+
+function ImagesGalleryCard({
+  items,
+  busy = false,
+  onAdd,
+  onReorder,
+  onRemove,
+}: {
+  items: GalleryItem[]
+  busy?: boolean
+  onAdd: (files: FileList | null) => void
+  onReorder: (from: number, to: number) => void
+  onRemove: (index: number) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [draggingFiles, setDraggingFiles] = useState(false)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
+
+  return (
     <Card
       title="Photos"
-      description="The first photo is the main picture — show the original bottle. The second appears when a customer hovers."
+      description="The first photo is the main picture — show the original bottle. Drag or use arrows to reorder."
       actions={
         <Button type="button" size="sm" icon="plus" loading={busy} onClick={() => input.current?.click()}>
           Add photos
         </Button>
       }
     >
-      {images.length === 0 ? (
-        <button type="button" onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-1 rounded-md border border-dashed border-stone-300 py-10 text-sm text-stone-500 hover:bg-stone-50">
-          <Icon name="plus" />
-          Add a photo of the original bottle
-          <span className="text-xs">JPEG, PNG, WebP or AVIF, up to 10 MB each</span>
-        </button>
-      ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {images.map((image, index) => (
-            <li key={image.id} className="group relative">
-              <div className="relative aspect-[5/7] overflow-hidden rounded-md border border-stone-200 bg-stone-100">
-                <img src={image.url} alt="" className="h-full w-full object-cover" />
-                {index === 0 && <span className="absolute left-1.5 top-1.5"><Badge tone="brand">Main</Badge></span>}
-              </div>
-              <div className="mt-1 flex items-center justify-between">
-                <span className="flex">
-                  <IconButton type="button" label="Move earlier" icon="left" disabled={busy || index === 0} onClick={() => move(index, -1)} />
-                  <IconButton type="button" label="Move later" icon="right" disabled={busy || index === images.length - 1} onClick={() => move(index, 1)} />
-                </span>
-                <IconButton type="button" label="Remove photo" icon="trash" disabled={busy} onClick={() => void remove(image)} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={(event) => {
-        upload(event.target.files)
-        event.target.value = ''
-      }} />
+      <div
+        onDragOver={(event) => {
+          if (dragIndex !== null) return
+          event.preventDefault()
+          if (!busy) setDraggingFiles(true)
+        }}
+        onDragLeave={() => setDraggingFiles(false)}
+        onDrop={(event) => {
+          if (dragIndex !== null) return
+          event.preventDefault()
+          setDraggingFiles(false)
+          if (!busy) onAdd(event.dataTransfer.files)
+        }}
+      >
+        {items.length === 0 ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => input.current?.click()}
+            className={`flex w-full flex-col items-center gap-1 rounded-md border border-dashed py-10 text-sm text-stone-500 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 ${draggingFiles ? 'border-brand-500 bg-brand-50/40' : 'border-stone-300'}`}
+          >
+            <Icon name="plus" />
+            Drop photos here or click to add
+            <span className="text-xs">JPEG, PNG, WebP or AVIF, up to 10 MB each</span>
+          </button>
+        ) : (
+          <ul className={`grid grid-cols-2 gap-3 rounded-md sm:grid-cols-4 ${draggingFiles ? 'ring-2 ring-brand-500 ring-offset-2' : ''}`}>
+            {items.map((image, index) => (
+              <li
+                key={image.key}
+                draggable={!busy && items.length > 1}
+                onDragStart={(event) => {
+                  setDragIndex(index)
+                  event.dataTransfer.effectAllowed = 'move'
+                }}
+                onDragOver={(event) => {
+                  if (dragIndex === null) return
+                  event.preventDefault()
+                  if (dropIndex !== index) setDropIndex(index)
+                }}
+                onDrop={(event) => {
+                  if (dragIndex === null) return
+                  event.preventDefault()
+                  if (!busy && dragIndex !== index) onReorder(dragIndex, index)
+                  setDragIndex(null)
+                  setDropIndex(null)
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null)
+                  setDropIndex(null)
+                }}
+                className={`group relative rounded-md transition-opacity ${dragIndex === index ? 'opacity-40' : ''} ${dropIndex === index && dragIndex !== index ? 'ring-2 ring-brand-500 ring-offset-2' : ''}`}
+              >
+                <div className="relative aspect-[5/7] cursor-grab overflow-hidden rounded-md border border-stone-200 bg-stone-100 active:cursor-grabbing">
+                  <img src={image.url} alt="" className="h-full w-full object-cover" draggable={false} />
+                  {index === 0 && (
+                    <span className="absolute left-1.5 top-1.5">
+                      <Badge tone="brand">Main</Badge>
+                    </span>
+                  )}
+                </div>
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="flex">
+                    <IconButton type="button" label="Move earlier" icon="left" disabled={busy || index === 0} onClick={() => onReorder(index, index - 1)} />
+                    <IconButton type="button" label="Move later" icon="right" disabled={busy || index === items.length - 1} onClick={() => onReorder(index, index + 1)} />
+                  </span>
+                  <IconButton type="button" label="Remove photo" icon="trash" disabled={busy} onClick={() => onRemove(index)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        className="hidden"
+        onChange={(event) => {
+          onAdd(event.target.files)
+          event.target.value = ''
+        }}
+      />
     </Card>
   )
 }

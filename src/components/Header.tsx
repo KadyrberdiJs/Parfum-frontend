@@ -117,6 +117,13 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
   const nav = useNav()
   const { user } = useAuth()
   const saved = useSaved()
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
     <>
       <button className="scrim" aria-label="Close menu" onClick={onClose} />

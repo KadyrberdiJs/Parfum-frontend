@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import type { Category, Collection, HomePage } from '../lib/types'
 
@@ -7,6 +7,7 @@ import type { Category, Collection, HomePage } from '../lib/types'
 type SiteValue = {
   home: HomePage | null
   homeError: boolean
+  reloadHome: () => void
   categories: Category[]
   collections: Collection[]
 }
@@ -18,20 +19,38 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   const [homeError, setHomeError] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
   const [collections, setCollections] = useState<Collection[]>([])
+  const [homeVersion, setHomeVersion] = useState(0)
 
-  useEffect(() => {
-    api<HomePage>('/home')
-      .then(setHome)
-      .catch(() => setHomeError(true))
-    api<Category[]>('/categories?limit=100')
-      .then((list) => setCategories([...list].sort((a, b) => a.id - b.id)))
-      .catch(() => setCategories([]))
-    api<Collection[]>('/collections')
-      .then(setCollections)
-      .catch(() => setCollections([]))
+  const reloadHome = useCallback(() => {
+    setHomeError(false)
+    setHomeVersion((value) => value + 1)
   }, [])
 
-  const value = useMemo(() => ({ home, homeError, categories, collections }), [home, homeError, categories, collections])
+  useEffect(() => {
+    const controller = new AbortController()
+    api<HomePage>('/home', { signal: controller.signal })
+      .then((data) => {
+        setHome(data)
+        setHomeError(false)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setHomeError(true)
+      })
+    return () => controller.abort()
+  }, [homeVersion])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api<Category[]>('/categories?limit=100', { signal: controller.signal })
+      .then((list) => setCategories([...list].sort((a, b) => a.id - b.id)))
+      .catch(() => !controller.signal.aborted && setCategories([]))
+    api<Collection[]>('/collections', { signal: controller.signal })
+      .then(setCollections)
+      .catch(() => !controller.signal.aborted && setCollections([]))
+    return () => controller.abort()
+  }, [])
+
+  const value = useMemo(() => ({ home, homeError, reloadHome, categories, collections }), [home, homeError, reloadHome, categories, collections])
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>
 }
 

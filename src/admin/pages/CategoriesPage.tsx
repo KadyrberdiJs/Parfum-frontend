@@ -61,13 +61,20 @@ export function CategoriesPage() {
           ) : (
             <ul className="divide-y divide-stone-100">
               {rows.map((category) => (
-                <li key={category.id} className="flex items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1" style={{ paddingLeft: category.depth * 20 }}>
-                    <p className="font-medium">{category.name}</p>
+                <li key={category.id} className="flex items-center gap-2 px-4 py-3 sm:gap-3 sm:px-5">
+                  <button
+                    type="button"
+                    onClick={() => open({ id: category.id, name: category.name, slug: category.slug, description: category.description ?? '', parentId: category.parentId ? String(category.parentId) : '' })}
+                    className="min-w-0 flex-1 text-left"
+                    style={{ paddingLeft: category.depth * 16 }}
+                  >
+                    <p className="truncate font-medium text-stone-900">{category.name}</p>
                     <p className="truncate text-xs text-stone-500">/shop?category={category.slug}{category.description ? ` · ${category.description}` : ''}</p>
+                  </button>
+                  <div className="flex flex-none items-center">
+                    <IconButton label={`Edit ${category.name}`} icon="edit" onClick={() => open({ id: category.id, name: category.name, slug: category.slug, description: category.description ?? '', parentId: category.parentId ? String(category.parentId) : '' })} />
+                    <IconButton label={`Delete ${category.name}`} icon="trash" onClick={() => void remove(category)} />
                   </div>
-                  <IconButton label={`Edit ${category.name}`} icon="edit" onClick={() => open({ id: category.id, name: category.name, slug: category.slug, description: category.description ?? '', parentId: category.parentId ? String(category.parentId) : '' })} />
-                  <IconButton label={`Delete ${category.name}`} icon="trash" onClick={() => void remove(category)} />
                 </li>
               ))}
             </ul>

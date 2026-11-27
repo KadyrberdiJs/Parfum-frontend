@@ -68,7 +68,7 @@ export function GiftPackagesPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((item) => (
             <Card key={item.id} padded={false}>
-              <div className="aspect-[4/3] overflow-hidden rounded-t-lg bg-stone-100">{item.image ? <img src={item.image.url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[13px] text-stone-400">No photo</div>}</div>
+              <div className="aspect-[4/3] overflow-hidden rounded-t-xl bg-stone-100 sm:rounded-t-lg">{item.image ? <img src={item.image.url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[13px] text-stone-400">No photo</div>}</div>
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium">{item.name}</p>
@@ -109,7 +109,7 @@ export function GiftPackagesPage() {
             <Field label="What is included" htmlFor="g-desc" hint="E.g. kraft bag, satin ribbon, name label, card with QR code, chocolates.">
               <Textarea id="g-desc" maxLength={500} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Price (TMT)" htmlFor="g-price">
                 <Input id="g-price" type="number" min="0" step="1" inputMode="decimal" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} />
               </Field>

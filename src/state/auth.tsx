@@ -60,6 +60,28 @@ export function AuthProvider({ children, onSignedIn }: { children: ReactNode; on
       .finally(() => setReady(true))
   }, [])
 
+  // Keep sign-out and sign-in synchronized across open browser tabs.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== REFRESH_KEY) return
+      if (!event.newValue) {
+        setAccessToken(null)
+        setUser(null)
+        onSignedIn?.()
+      } else if (!event.oldValue) {
+        refreshTokens()
+          .then((token) => (token ? api<User>('/users/me') : null))
+          .then((me) => {
+            setUser(me)
+            onSignedIn?.()
+          })
+          .catch(() => setUser(null))
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [onSignedIn])
+
   const startSession = useCallback(
     async (tokens: Tokens) => {
       localStorage.setItem(REFRESH_KEY, tokens.refreshToken)

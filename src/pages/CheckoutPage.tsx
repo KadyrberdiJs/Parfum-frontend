@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RefillBottle } from '../components/RefillBottle'
 import { api, ApiError } from '../lib/api'
 import { bottleName, money } from '../lib/format'
@@ -14,13 +14,14 @@ export const LAST_ORDER_KEY = 'gladius.lastOrders'
 type Errors = Partial<Record<'fullName' | 'phone' | 'address' | 'form', string>>
 
 export function CheckoutPage() {
-  const { cart, reload } = useCart()
+  const { cart, reload, open: openBag } = useCart()
   const { user } = useAuth()
   const { home } = useSite()
   const { navigate } = useRouter()
   const packages: GiftPackage[] = home?.giftPackages ?? []
 
   const [fullName, setFullName] = useState(user?.fullName ?? '')
+  const prefilledUserRef = useRef(Boolean(user))
   const [phone, setPhone] = useState('')
   const [delivery, setDelivery] = useState(true)
   const [address, setAddress] = useState('')
@@ -32,8 +33,11 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (user && !fullName) setFullName(user.fullName)
-  }, [user, fullName])
+    if (user && !prefilledUserRef.current) {
+      prefilledUserRef.current = true
+      setFullName((current) => current || user.fullName)
+    }
+  }, [user])
 
   const gift = packages.find((item) => item.id === giftId) ?? null
   const giftFee = gift ? Number(gift.price) : 0
@@ -195,7 +199,15 @@ export function CheckoutPage() {
                 <span>{line.productName}</span>
                 {line.brand && <span className="acc small">{line.brand}</span>}
                 <span className="muted small">{line.ml} ml {bottleName(line.ml).toLowerCase()} × {line.quantity}</span>
-                {!line.available && <span className="err small">Not enough left — adjust your bag.</span>}
+                {!line.available && (
+                  <span className="err small">
+                    Not enough left —{' '}
+                    <button type="button" className="ulink small" onClick={openBag}>
+                      adjust your bag
+                    </button>
+                    .
+                  </span>
+                )}
               </span>
               <span className="small">{money(line.lineTotal)}</span>
             </div>

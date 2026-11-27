@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { RefillBottle } from '../components/RefillBottle'
 import { api, ApiError } from '../lib/api'
 import { formatDate, money, STATUS_LABEL } from '../lib/format'
-import { Link, useRouter, useSearchParams } from '../lib/router'
+import { isSafeInternalPath, Link, useRouter, useSearchParams } from '../lib/router'
 import type { Order } from '../lib/types'
 import { useAuth } from '../state/auth'
 
@@ -16,8 +16,9 @@ function SignIn() {
   const { login, register } = useAuth()
   const { navigate } = useRouter()
   const [params] = useSearchParams()
-  const next = params.get('next')?.startsWith('/') ? params.get('next')! : null
-  const [tab, setTab] = useState<'login' | 'register'>('login')
+  const rawNext = params.get('next')
+  const next = isSafeInternalPath(rawNext) ? rawNext : null
+  const [tab, setTab] = useState<'login' | 'register'>(() => (params.get('tab') === 'register' ? 'register' : 'login'))
   const [form, setForm] = useState({ fullName: '', username: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

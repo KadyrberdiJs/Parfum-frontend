@@ -32,8 +32,8 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, clas
       {...rest}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap',
-        size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-10 px-4 text-sm',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[colors,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 whitespace-nowrap sm:rounded-md',
+        size === 'sm' ? 'h-9 px-3 text-[13px] sm:h-8' : 'h-11 px-4 text-sm sm:h-10',
         variant === 'primary' && 'bg-brand-600 text-white hover:bg-brand-700',
         variant === 'secondary' && 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50',
         variant === 'ghost' && 'text-stone-600 hover:bg-stone-100 hover:text-stone-900',
@@ -49,7 +49,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, clas
 
 export function IconButton({ label, icon, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; icon: IconName }) {
   return (
-    <button {...rest} aria-label={label} title={label} className={cx('inline-flex h-8 w-8 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30 disabled:hover:bg-transparent', className)}>
+    <button {...rest} aria-label={label} title={label} className={cx('inline-flex h-10 w-10 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 active:bg-stone-100 disabled:opacity-30 disabled:hover:bg-transparent sm:h-8 sm:w-8 sm:rounded-md', className)}>
       <Icon name={icon} size={16} />
     </button>
   )
@@ -57,7 +57,7 @@ export function IconButton({ label, icon, className, ...rest }: ButtonHTMLAttrib
 
 // ───────────── Form controls
 
-const control = 'w-full rounded-md border border-stone-300 bg-white px-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-stone-50'
+const control = 'w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-900 placeholder:text-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-stone-50 sm:rounded-md sm:text-sm'
 
 export function Field({ label, htmlFor, hint, error, children, className }: { label: string; htmlFor?: string; hint?: ReactNode; error?: string; children: ReactNode; className?: string }) {
   return (
@@ -72,16 +72,16 @@ export function Field({ label, htmlFor, hint, error, children, className }: { la
 }
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...rest} className={cx(control, 'h-10', className)} />
+  return <input {...rest} className={cx(control, 'h-11 sm:h-10', className)} />
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...rest} className={cx(control, 'min-h-[84px] py-2 leading-relaxed', className)} />
+  return <textarea {...rest} className={cx(control, 'min-h-[96px] py-2.5 leading-relaxed sm:min-h-[84px] sm:py-2', className)} />
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...rest} className={cx(control, 'h-10 pr-8', className)}>
+    <select {...rest} className={cx(control, 'h-11 pr-8 sm:h-10', className)}>
       {children}
     </select>
   )
@@ -97,9 +97,9 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
         aria-checked={checked}
         aria-label={label ? undefined : 'Visible on the website'}
         onClick={() => onChange(!checked)}
-        className={cx('relative mt-0.5 inline-flex h-5 w-9 flex-none rounded-full transition-colors', checked ? 'bg-brand-600' : 'bg-stone-300')}
+        className={cx('relative mt-0.5 inline-flex h-6 w-11 flex-none rounded-full transition-colors sm:h-5 sm:w-9', checked ? 'bg-brand-600' : 'bg-stone-300')}
       >
-        <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[18px]' : 'translate-x-0.5')} />
+        <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform sm:h-4 sm:w-4', checked ? 'translate-x-[22px] sm:translate-x-[18px]' : 'translate-x-0.5')} />
       </button>
       {label && (
         <span className="flex flex-col">
@@ -115,11 +115,11 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
 
 export function PageHeader({ title, description, actions, back }: { title: string; description?: string; actions?: ReactNode; back?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+      <div className="min-w-0">
         {back}
         <h1 className="text-xl font-semibold tracking-tight text-stone-900">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-stone-500">{description}</p>}
+        {description && <p className="mt-1 max-w-2xl text-[13px] text-stone-500 sm:text-sm">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -128,17 +128,17 @@ export function PageHeader({ title, description, actions, back }: { title: strin
 
 export function Card({ title, description, actions, children, className, padded = true }: { title?: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean }) {
   return (
-    <section className={cx('rounded-lg border border-stone-200 bg-white', className)}>
+    <section className={cx('rounded-xl border border-stone-200/90 bg-white sm:rounded-lg', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
-          <div>
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="min-w-0">
             {title && <h2 className="text-[15px] font-semibold text-stone-900">{title}</h2>}
             {description && <p className="mt-0.5 text-[13px] text-stone-500">{description}</p>}
           </div>
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={padded ? 'p-5' : ''}>{children}</div>
+      <div className={padded ? 'p-4 sm:p-5' : ''}>{children}</div>
     </section>
   )
 }
@@ -181,7 +181,7 @@ export function EmptyState({ title, description, action }: { title: string; desc
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:rounded-md">
       <span>{message}</span>
       {onRetry && (
         <Button size="sm" onClick={onRetry}>
@@ -192,7 +192,7 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
   )
 }
 
-// ───────────── Modal
+// ───────────── Modal (bottom sheet on mobile, dialog on desktop)
 
 export function Modal({ open, title, description, onClose, children, footer, wide }: { open: boolean; title: string; description?: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
@@ -208,17 +208,32 @@ export function Modal({ open, title, description, onClose, children, footer, wid
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-      <button aria-label="Close" className="absolute inset-0 bg-stone-900/40" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx('relative flex max-h-[92vh] w-full flex-col rounded-t-xl bg-white shadow-xl sm:rounded-xl', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}>
-        <header className="flex items-start justify-between gap-4 border-b border-stone-100 px-5 py-4">
-          <div>
+      <button aria-label="Close" className="absolute inset-0 bg-stone-900/45 backdrop-blur-[1px]" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={cx(
+          'animate-sheet-up sm:animate-none relative flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-xl',
+          wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
+        )}
+      >
+        <div className="flex justify-center pb-0.5 pt-2.5 sm:hidden">
+          <span className="h-1 w-10 rounded-full bg-stone-300" aria-hidden="true" />
+        </div>
+        <header className="flex items-start justify-between gap-3 border-b border-stone-100 px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-stone-900">{title}</h2>
             {description && <p className="mt-0.5 text-[13px] text-stone-500">{description}</p>}
           </div>
-          <IconButton label="Close" icon="close" onClick={onClose} />
+          <IconButton label="Close" icon="close" onClick={onClose} className="-mr-1 -mt-1 flex-none" />
         </header>
-        <div className="overflow-y-auto px-5 py-5">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-stone-100 px-5 py-3">{footer}</footer>}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">{children}</div>
+        {footer && (
+          <footer className="flex flex-col-reverse gap-2 border-t border-stone-100 bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:justify-end sm:px-5 sm:py-3 [&>button]:w-full sm:[&>button]:w-auto">
+            {footer}
+          </footer>
+        )}
       </div>
     </div>
   )
@@ -254,9 +269,12 @@ export function AdminUiProvider({ children }: { children: ReactNode }) {
   return (
     <UiContext.Provider value={{ toast, confirm }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
+      <div
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:w-[380px] lg:bottom-4"
+        aria-live="polite"
+      >
         {toasts.map((item) => (
-          <div key={item.id} className={cx('pointer-events-auto rounded-md px-4 py-3 text-sm shadow-lg', item.tone === 'error' ? 'bg-red-700 text-white' : 'bg-stone-900 text-white')}>
+          <div key={item.id} className={cx('pointer-events-auto rounded-xl px-4 py-3 text-sm shadow-lg sm:rounded-md', item.tone === 'error' ? 'bg-red-700 text-white' : 'bg-stone-900 text-white')}>
             {item.message}
           </div>
         ))}

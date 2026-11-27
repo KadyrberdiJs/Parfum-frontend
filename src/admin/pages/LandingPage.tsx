@@ -191,22 +191,26 @@ export function LandingPage() {
           const config = TYPES[section.type]
           const open = openId === section.id
           return (
-            <section key={section.id} className={cx('rounded-lg border bg-white', open ? 'border-stone-300 shadow-sm' : 'border-stone-200')}>
-              <header className="flex items-center gap-3 px-4 py-3">
-                <span className="flex flex-col">
-                  <IconButton label="Move up" icon="up" disabled={index === 0} onClick={() => void moveSection(index, -1)} />
-                  <IconButton label="Move down" icon="down" disabled={index === page.data!.sections.length - 1} onClick={() => void moveSection(index, 1)} />
-                </span>
-                <button className="min-w-0 flex-1 text-left" onClick={() => setOpenId(open ? null : section.id)} aria-expanded={open}>
+            <section key={section.id} className={cx('rounded-xl border bg-white sm:rounded-lg', open ? 'border-stone-300 shadow-sm' : 'border-stone-200/90')}>
+              <header className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3 sm:py-3">
+                <button className="order-1 min-w-0 flex-1 text-left sm:order-2" onClick={() => setOpenId(open ? null : section.id)} aria-expanded={open}>
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{section.title || firstItemTitle(section) || config.label}</span>
+                    <span className="font-medium text-stone-900">{section.title || firstItemTitle(section) || config.label}</span>
                     <Badge tone="neutral">{config.label}</Badge>
                     {!section.isActive && <Badge tone="amber">Hidden</Badge>}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-stone-500">{summary(section)}</span>
                 </button>
-                <Toggle checked={section.isActive} onChange={(value) => void toggleSection(section, value)} label="" />
-                <IconButton label={open ? 'Close' : 'Edit'} icon={open ? 'up' : 'edit'} onClick={() => setOpenId(open ? null : section.id)} />
+                <div className="order-2 flex items-center justify-between gap-2 border-t border-stone-100 pt-2 sm:contents">
+                  <span className="flex sm:order-1 sm:flex-col">
+                    <IconButton label="Move up" icon="up" disabled={index === 0} onClick={() => void moveSection(index, -1)} />
+                    <IconButton label="Move down" icon="down" disabled={index === page.data!.sections.length - 1} onClick={() => void moveSection(index, 1)} />
+                  </span>
+                  <span className="flex items-center gap-2 sm:order-3">
+                    <Toggle checked={section.isActive} onChange={(value) => void toggleSection(section, value)} label="" />
+                    <IconButton label={open ? 'Close' : 'Edit'} icon={open ? 'up' : 'edit'} onClick={() => setOpenId(open ? null : section.id)} />
+                  </span>
+                </div>
               </header>
               {open && (
                 <div className="border-t border-stone-100 px-4 pb-5 pt-4 sm:px-6">
@@ -355,19 +359,25 @@ function SectionEditor({ section, config, lists, onSaved }: { section: AdminHome
             {section.items.length === 0 && <li className="px-4 py-6 text-center text-[13px] text-stone-500">No {config.items.label.toLowerCase()}s yet.</li>}
             {section.items.map((item, index) => (
               <li key={item.id}>
-                <div className="flex items-center gap-2 px-3 py-2">
-                  <span className="flex">
-                    <IconButton label="Move up" icon="up" disabled={index === 0} onClick={() => void moveItem(index, -1)} />
-                    <IconButton label="Move down" icon="down" disabled={index === section.items.length - 1} onClick={() => void moveItem(index, 1)} />
-                  </span>
-                  {item.image && <img src={item.image.url} alt="" className="h-10 w-8 flex-none rounded object-cover" />}
-                  <button className="min-w-0 flex-1 text-left" onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)}>
-                    <span className="block truncate text-sm font-medium">{item.title || item.category?.name || item.collection?.name || `Untitled ${config.items!.label.toLowerCase()}`}</span>
-                    <span className="block truncate text-xs text-stone-500">{item.eyebrow || item.linkUrl || (item.collection ? `Collection: ${item.collection.name}` : item.category ? `Category: ${item.category.name}` : '')}</span>
-                  </button>
-                  {!item.isActive && <Badge tone="amber">Hidden</Badge>}
-                  <IconButton label={itemOpen === item.id ? 'Close' : 'Edit'} icon={itemOpen === item.id ? 'up' : 'edit'} onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)} />
-                  <IconButton label="Delete" icon="trash" onClick={() => void removeItem(item)} />
+                <div className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:gap-2 sm:py-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:order-2">
+                    {item.image && <img src={item.image.url} alt="" className="h-10 w-8 flex-none rounded object-cover" />}
+                    <button className="min-w-0 flex-1 text-left" onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)}>
+                      <span className="block truncate text-sm font-medium text-stone-900">{item.title || item.category?.name || item.collection?.name || `Untitled ${config.items!.label.toLowerCase()}`}</span>
+                      <span className="block truncate text-xs text-stone-500">{item.eyebrow || item.linkUrl || (item.collection ? `Collection: ${item.collection.name}` : item.category ? `Category: ${item.category.name}` : '')}</span>
+                    </button>
+                    {!item.isActive && <Badge tone="amber">Hidden</Badge>}
+                  </div>
+                  <div className="flex items-center justify-between border-t border-stone-100 pt-1.5 sm:contents">
+                    <span className="flex sm:order-1">
+                      <IconButton label="Move up" icon="up" disabled={index === 0} onClick={() => void moveItem(index, -1)} />
+                      <IconButton label="Move down" icon="down" disabled={index === section.items.length - 1} onClick={() => void moveItem(index, 1)} />
+                    </span>
+                    <span className="flex items-center sm:order-3">
+                      <IconButton label={itemOpen === item.id ? 'Close' : 'Edit'} icon={itemOpen === item.id ? 'up' : 'edit'} onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)} />
+                      <IconButton label="Delete" icon="trash" onClick={() => void removeItem(item)} />
+                    </span>
+                  </div>
                 </div>
                 {itemOpen === item.id && <ItemEditor item={item} config={config.items!} lists={lists} onSaved={onSaved} />}
               </li>
@@ -421,7 +431,7 @@ function ItemEditor({ item, config, lists, onSaved }: { item: AdminHomeItem; con
           </div>
         </div>
         {config.images && (
-          <div className={cx('grid gap-3', config.images.length > 1 && 'grid-cols-2')}>
+          <div className={cx('grid gap-4', config.images.length > 1 && 'sm:grid-cols-2')}>
             <ImagePicker label={config.images.length > 1 ? 'Left picture' : 'Picture'} url={item.image?.url} onUpload={upload('primary')} onRemove={clear('primary')} />
             {config.images.includes('secondary') && <ImagePicker label="Right picture (optional)" url={item.secondaryImage?.url} onUpload={upload('secondary')} onRemove={clear('secondary')} />}
           </div>
@@ -505,8 +515,8 @@ function LinkField({ id, label, value, onChange, lists, error }: { id: string; l
   useEffect(() => setPicked(options.some((option) => option.value === value) ? value : ''), [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Field label={label} htmlFor={id} error={error} hint="Pick a page or type an address (e.g. https://instagram.com/…).">
-      <div className="flex gap-2">
-        <Select aria-label="Choose a page" value={picked} onChange={(event) => event.target.value && onChange(event.target.value)} className="w-44 flex-none">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Select aria-label="Choose a page" value={picked} onChange={(event) => event.target.value && onChange(event.target.value)} className="w-full sm:w-44 sm:flex-none">
           <option value="">Choose a page…</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -561,9 +571,9 @@ function Announcements({ list, onChange }: { list: AdminAnnouncement[]; onChange
           />
         ))}
       </ul>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <Input placeholder="New message, e.g. Free gift label on every order" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && void add()} aria-label="New message" />
-        <Button onClick={() => void add()} loading={adding} disabled={!text.trim()}>
+        <Button onClick={() => void add()} loading={adding} disabled={!text.trim()} className="w-full sm:w-auto">
           Add
         </Button>
       </div>
@@ -588,14 +598,18 @@ function AnnouncementRow({ item, onSaved, onDelete }: { item: AdminAnnouncement;
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+    <li className="flex flex-col gap-2 rounded-xl border border-stone-200 p-3 sm:flex-row sm:items-center sm:rounded-none sm:border-0 sm:p-0">
       <Input value={text} maxLength={200} onChange={(event) => setText(event.target.value)} aria-label="Message" className="sm:flex-[2]" />
       <Input value={linkUrl} placeholder="Link (optional)" onChange={(event) => setLinkUrl(event.target.value)} aria-label="Link" className="sm:flex-1" />
-      <Toggle checked={item.isActive} onChange={(isActive) => void save({ isActive })} label="" />
-      <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || !text.trim()} onClick={() => void save({ text: text.trim(), linkUrl: linkUrl.trim() || null })}>
-        Save
-      </Button>
-      <IconButton label="Delete message" icon="trash" onClick={onDelete} />
+      <div className="flex items-center justify-between gap-2 pt-1 sm:contents">
+        <Toggle checked={item.isActive} onChange={(isActive) => void save({ isActive })} label="" />
+        <div className="flex items-center gap-1 sm:contents">
+          <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || !text.trim()} onClick={() => void save({ text: text.trim(), linkUrl: linkUrl.trim() || null })}>
+            Save
+          </Button>
+          <IconButton label="Delete message" icon="trash" onClick={onDelete} />
+        </div>
+      </div>
     </li>
   )
 }

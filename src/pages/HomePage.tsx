@@ -4,13 +4,16 @@ import { useSite } from '../state/site'
 
 // The landing page is entirely driven by the API (/home): sections, their order, texts and images.
 export function HomePage() {
-  const { home, homeError } = useSite()
+  const { home, homeError, reloadHome } = useSite()
 
   if (homeError)
     return (
       <section className="ctn sec intro">
         <h1 className="ttl sec-title">We’ll be right back</h1>
-        <p className="intro-p">The collection could not be loaded. Please refresh the page in a moment.</p>
+        <p className="intro-p">The collection could not be loaded right now.</p>
+        <button type="button" className="btn-out mt-m" onClick={reloadHome}>
+          Try again
+        </button>
       </section>
     )
   if (!home) return <div className="ctn hero-ctn" aria-busy="true"><div className="hero skeleton" /></div>

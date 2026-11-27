@@ -29,7 +29,9 @@ export function ShopPage() {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState(false)
   const [error, setError] = useState(false)
+  const [reloadVersion, setReloadVersion] = useState(0)
   const [searchText, setSearchText] = useState(q)
 
   const savedKey = saved.ids.join(',')
@@ -48,6 +50,7 @@ export function ShopPage() {
     const controller = new AbortController()
     setProducts(null)
     setError(false)
+    setLoadMoreError(false)
     setPage(1)
     if (savedOnly && !savedKey) {
       setProducts([])
@@ -63,15 +66,18 @@ export function ShopPage() {
         if (!controller.signal.aborted) setError(caught instanceof Error)
       })
     return () => controller.abort()
-  }, [filterKey, savedOnly, savedKey])
+  }, [filterKey, savedOnly, savedKey, reloadVersion])
 
   const loadMore = async () => {
     setLoadingMore(true)
+    setLoadMoreError(false)
     try {
       const next = await api<Product[]>(`/products?${filterKey}&page=${page + 1}`)
       setProducts((current) => [...(current ?? []), ...next])
       setHasMore(next.length === PAGE_SIZE)
       setPage(page + 1)
+    } catch {
+      setLoadMoreError(true)
     } finally {
       setLoadingMore(false)
     }
@@ -149,7 +155,14 @@ export function ShopPage() {
         </div>
       </div>
 
-      {error && <p className="err center">The fragrances could not be loaded. Please try again.</p>}
+      {error && (
+        <div className="intro empty">
+          <p className="err">The fragrances could not be loaded.</p>
+          <button type="button" className="btn-out mt-s" onClick={() => setReloadVersion((v) => v + 1)}>
+            Try again
+          </button>
+        </div>
+      )}
       {products && products.length === 0 && (
         <div className="intro empty">
           <p className="ttl empty-title">{savedOnly ? 'Nothing saved yet' : 'No fragrance matches'}</p>
@@ -159,9 +172,10 @@ export function ShopPage() {
           </Link>
         </div>
       )}
-      <div className="g4">{products ? products.map((product) => <ProductCard key={product.id} product={product} showPrice />) : <ProductGridSkeleton count={8} />}</div>
+      {!error && <div className="g4">{products ? products.map((product) => <ProductCard key={product.id} product={product} showPrice />) : <ProductGridSkeleton count={8} />}</div>}
       {hasMore && (
         <div className="intro more">
+          {loadMoreError && <p className="err small mb-3">Could not load more fragrances. Please try again.</p>}
           <button className="btn-out" onClick={loadMore} disabled={loadingMore}>
             {loadingMore ? 'Loading…' : 'Load more'}
           </button>

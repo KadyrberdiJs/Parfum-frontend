@@ -46,10 +46,16 @@ export function ThanksPage() {
         <Link to="/shop" className="btn-out">
           Continue shopping
         </Link>
-        <Link to="/account" className="btn-out">
+        <Link to={user ? '/account' : '/account?tab=register'} className="btn-out">
           {user ? 'View my orders' : 'Create an account'}
         </Link>
       </div>
+      <p className="muted small mt-s">
+        Questions about your order?{' '}
+        <a href="https://www.instagram.com/gladius_fragrance/" target="_blank" rel="noopener noreferrer" className="ulink">
+          Message us on Instagram
+        </a>
+      </p>
     </section>
   )
 }

@@ -27,8 +27,15 @@ export function HeroSection({ section, priority }: { section: HomeSection; prior
           {slides.map((slide, slideIndex) => (
             <div key={slide.id} className={`slide${slideIndex === index ? ' on' : ''}`} aria-hidden={slideIndex !== index}>
               <div className="slide-grid">
-                <img className="kb" src={slide.image!.url} alt={slide.title ?? ''} fetchPriority={priority && slideIndex === 0 ? 'high' : undefined} />
-                {slide.secondaryImage && <img className="kb" src={slide.secondaryImage.url} alt="" loading="lazy" />}
+                <img
+                  className="kb"
+                  src={slide.image!.url}
+                  alt={slide.title ?? ''}
+                  fetchPriority={priority && slideIndex === 0 ? 'high' : undefined}
+                  loading={slideIndex === 0 ? undefined : 'lazy'}
+                  decoding="async"
+                />
+                {slide.secondaryImage && <img className="kb" src={slide.secondaryImage.url} alt="" loading="lazy" decoding="async" />}
               </div>
             </div>
           ))}

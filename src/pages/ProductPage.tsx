@@ -15,12 +15,15 @@ const INSTAGRAM = 'https://www.instagram.com/gladius_fragrance/'
 export function ProductPage({ slug }: { slug: string }) {
   const [product, setProduct] = useState<Product | null>(null)
   const [missing, setMissing] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [reloadVersion, setReloadVersion] = useState(0)
   const [related, setRelated] = useState<Product[]>([])
 
   useEffect(() => {
     const controller = new AbortController()
     setProduct(null)
     setMissing(false)
+    setLoadError(false)
     api<Product>(`/products/slug/${encodeURIComponent(slug)}`, { signal: controller.signal })
       .then((loaded) => {
         setProduct(loaded)
@@ -30,13 +33,15 @@ export function ProductPage({ slug }: { slug: string }) {
       })
       .then((list) => list && setRelated(list.filter((item) => item.slug !== slug).slice(0, 4)))
       .catch((error: unknown) => {
+        if (controller.signal.aborted) return
         if (error instanceof ApiError && error.status === 404) setMissing(true)
+        else setLoadError(true)
       })
     return () => {
       controller.abort()
       document.title = 'Gladius — Silent elegance, unforgettable presence'
     }
-  }, [slug])
+  }, [slug, reloadVersion])
 
   if (missing)
     return (
@@ -46,6 +51,16 @@ export function ProductPage({ slug }: { slug: string }) {
         <Link to="/shop" className="dlink mt-s">
           – Discover fragrances –
         </Link>
+      </section>
+    )
+  if (loadError)
+    return (
+      <section className="ctn sec intro">
+        <h1 className="ttl sec-title">Could not load this fragrance</h1>
+        <p className="intro-p">Please check your connection and try again.</p>
+        <button type="button" className="btn-out mt-m" onClick={() => setReloadVersion((v) => v + 1)}>
+          Try again
+        </button>
       </section>
     )
   if (!product) return <div className="ctn page-pad"><div className="pdp"><div className="gt skeleton" /><div /></div></div>
@@ -80,6 +95,7 @@ function ProductDetail({ product }: { product: Product }) {
   const [selectedId, setSelectedId] = useState(defaultVariant?.id)
   const [descriptionOpen, setDescriptionOpen] = useState(false)
   const [galleryIndex, setGalleryIndex] = useState(0)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const gallery = useRef<HTMLDivElement>(null)
 
   const selected = variants.find((variant) => variant.id === selectedId) ?? defaultVariant
@@ -88,10 +104,38 @@ function ProductDetail({ product }: { product: Product }) {
   const perMl = pricePerMl(variants[0])
   const isSaved = saved.has(product.id)
   const description = product.description ?? ''
-  const shortDescription = description.length > 110 ? `${description.slice(0, description.lastIndexOf(' ', 110))}…` : description
+  const cut = description.lastIndexOf(' ', 110)
+  const shortDescription = description.length > 110 ? `${description.slice(0, cut > 0 ? cut : 110)}…` : description
   const giftFrom = home?.giftPackages.length ? Math.min(...home.giftPackages.map((gift) => Number(gift.price))) : null
   const photos = product.images.slice(0, 3)
   const tiles = photos.length + 1
+
+  useEffect(() => {
+    return () => cart.clearError()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (lightboxIndex === null) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLightboxIndex(null)
+      else if (event.key === 'ArrowLeft') setLightboxIndex((i) => (i === null ? null : (i - 1 + photos.length) % photos.length))
+      else if (event.key === 'ArrowRight') setLightboxIndex((i) => (i === null ? null : (i + 1) % photos.length))
+    }
+    window.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [lightboxIndex, photos.length])
+
+  const scrollToTile = (index: number) => {
+    const element = gallery.current
+    if (!element) return
+    element.scrollTo({ left: index * element.clientWidth, behavior: 'smooth' })
+    setGalleryIndex(index)
+  }
 
   const addLabel = soldOut
     ? 'Sold out'
@@ -128,9 +172,20 @@ function ProductDetail({ product }: { product: Product }) {
         <div>
           <div ref={gallery} className={`pdp-gal${tiles === 1 ? ' single' : ''}`} onScroll={onGalleryScroll} aria-label="Images">
             {photos.map((photo, index) => (
-              <div key={photo.id} className="gt">
-                <img src={photo.url} alt={index === 0 ? `${product.name}${product.brand ? ` by ${product.brand}` : ''} — original bottle` : ''} />
-              </div>
+              <button
+                key={photo.id}
+                type="button"
+                className="gt gt-btn"
+                aria-label={`Zoom photo ${index + 1} of ${photos.length}`}
+                onClick={() => setLightboxIndex(index)}
+              >
+                <img
+                  src={photo.url}
+                  alt={index === 0 ? `${product.name}${product.brand ? ` by ${product.brand}` : ''} — original bottle` : ''}
+                  loading={index === 0 ? undefined : 'lazy'}
+                  decoding="async"
+                />
+              </button>
             ))}
             <div className="gt gt-art">
               <div className="gt-in">
@@ -140,9 +195,16 @@ function ProductDetail({ product }: { product: Product }) {
             </div>
           </div>
           {tiles > 1 && (
-            <div className="dashes dashes-ink gal-dots mob" aria-hidden="true">
+            <div className="dashes dashes-ink gal-dots mob" role="group" aria-label="Gallery slides">
               {Array.from({ length: tiles }, (_, index) => (
-                <span key={index} className={`dash${index === galleryIndex ? ' on' : ''}`} />
+                <button
+                  key={index}
+                  type="button"
+                  className={`dash${index === galleryIndex ? ' on' : ''}`}
+                  aria-label={`View image ${index + 1}`}
+                  aria-pressed={index === galleryIndex}
+                  onClick={() => scrollToTile(index)}
+                />
               ))}
             </div>
           )}
@@ -154,10 +216,12 @@ function ProductDetail({ product }: { product: Product }) {
               <h1 className="pi-name">{product.name}</h1>
               {product.brand && <span className="acc">{product.brand}</span>}
             </div>
-            <span className="mob pi-price-m">{selected ? money(selected.price) : ''}</span>
-            <button className="icon-btn desk pi-save" aria-label={isSaved ? 'Remove from saved' : 'Save fragrance'} aria-pressed={isSaved} onClick={() => saved.toggle(product.id)}>
-              <Icon name="bookmark" className={isSaved ? 'filled' : ''} />
-            </button>
+            <div className="pi-head-right">
+              <span className="mob pi-price-m">{selected ? money(selected.price) : ''}</span>
+              <button className="icon-btn pi-save" aria-label={isSaved ? 'Remove from saved' : 'Save fragrance'} aria-pressed={isSaved} onClick={() => saved.toggle(product.id)}>
+                <Icon name="bookmark" className={isSaved ? 'filled' : ''} />
+              </button>
+            </div>
           </div>
           <div className="desk pi-price">
             <span>{selected ? money(selected.price) : ''}</span>
@@ -179,7 +243,10 @@ function ProductDetail({ product }: { product: Product }) {
                 aria-pressed={variant.id === selected?.id}
                 aria-label={`${variant.ml} ml, ${bottleName(variant.ml)}, ${money(variant.price)}`}
                 disabled={!variant.available || !canAdd(variant.ml)}
-                onClick={() => setSelectedId(variant.id)}
+                onClick={() => {
+                  setSelectedId(variant.id)
+                  cart.clearError()
+                }}
               >
                 <span className="sw-art">
                   <RefillBottle ml={variant.ml} />
@@ -252,6 +319,35 @@ function ProductDetail({ product }: { product: Product }) {
         </div>
       </div>
       <div className="sticky-buy">{addButton}</div>
+      {lightboxIndex !== null && photos[lightboxIndex] && (
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${product.name} photo`}>
+          <button type="button" className="lightbox-bg" aria-label="Close zoom" onClick={() => setLightboxIndex(null)} />
+          <button type="button" className="lightbox-close icon-btn" aria-label="Close zoom" onClick={() => setLightboxIndex(null)}>
+            <Icon name="close" size={22} />
+          </button>
+          {photos.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="lightbox-nav lightbox-prev icon-btn"
+                aria-label="Previous photo"
+                onClick={() => setLightboxIndex((lightboxIndex - 1 + photos.length) % photos.length)}
+              >
+                <Icon name="left" size={22} />
+              </button>
+              <button
+                type="button"
+                className="lightbox-nav lightbox-next icon-btn"
+                aria-label="Next photo"
+                onClick={() => setLightboxIndex((lightboxIndex + 1) % photos.length)}
+              >
+                <Icon name="right" size={22} />
+              </button>
+            </>
+          )}
+          <img src={photos[lightboxIndex].url} alt={product.name} className="lightbox-img" />
+        </div>
+      )}
     </section>
   )
 }

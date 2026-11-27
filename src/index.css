@@ -10,6 +10,26 @@
   --color-brand-800: #5e3a2c;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 /* ───────────────────────── Gladius design tokens ───────────────────────── */
 :root {
   --ground: #f6f4f0;
@@ -291,15 +311,24 @@ a { color: inherit; text-decoration: none; }
 .pdp-gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pdp-gal.single { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
 .gt { position: relative; aspect-ratio: 5 / 7; overflow: hidden; background: var(--card); display: flex; align-items: center; justify-content: center; }
+.gt-btn { width: 100%; border: 0; padding: 0; cursor: zoom-in; }
 .gt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gt-in { width: 56%; height: 66%; display: flex; }
 .gt-in svg { width: 100%; height: 100%; }
 .gt-cap { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 13px; color: var(--text-2); }
+.lightbox { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.lightbox-bg { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(20, 17, 15, 0.9); cursor: zoom-out; }
+.lightbox-img { position: relative; z-index: 1; max-width: min(92vw, 900px); max-height: 86dvh; object-fit: contain; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
+.lightbox-close { position: fixed; top: 14px; right: 14px; z-index: 2; color: #fff; background: rgba(255, 255, 255, 0.12); border-radius: 999px; }
+.lightbox-nav { position: fixed; top: 50%; transform: translateY(-50%); z-index: 2; color: #fff; background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+.lightbox-prev { left: 14px; }
+.lightbox-next { right: 14px; }
 .pdp-info { position: sticky; top: 80px; display: flex; flex-direction: column; padding-top: 24px; }
-.pi-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.pi-head > div { display: flex; flex-direction: column; gap: 2px; }
+.pi-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.pi-head > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pi-head-right { display: flex; align-items: center; gap: 4px; flex: none; }
 .pi-name { margin: 0; font-family: var(--sans); font-weight: 400; font-size: 24px; line-height: 1.25; }
-.pi-save { margin: -10px -10px 0 0; }
+.pi-save { margin: -8px -10px 0 0; }
 .pi-price { align-items: baseline; gap: 10px; margin-top: 22px; }
 .pi-price-m { font-size: 16px; color: #3b352f; white-space: nowrap; padding-top: 2px; }
 .rule { height: 1px; border: 0; margin: 28px 0; background: linear-gradient(to right, #cfc6ba 0 8px, transparent 8px 16px, #cfc6ba 16px calc(100% - 16px), transparent calc(100% - 16px) calc(100% - 8px), #cfc6ba calc(100% - 8px)); }
