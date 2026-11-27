@@ -1,0 +1,78 @@
+// Thin fetch wrapper for the NestJS API (served under /api by the Vite proxy).
+
+export class ApiError extends Error {
+  status: number
+  data: unknown
+
+  constructor(message: string, status: number, data: unknown) {
+    super(message)
+    this.status = status
+    this.data = data
+  }
+}
+
+let accessToken: string | null = null
+let refreshAccess: (() => Promise<string | null>) | null = null
+
+export function setAccessToken(token: string | null) {
+  accessToken = token
+}
+
+// Called once by the auth provider; used to retry a request after the access token expires.
+export function onAccessExpired(handler: () => Promise<string | null>) {
+  refreshAccess = handler
+}
+
+type Options = {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+  body?: unknown
+  token?: string | null
+  signal?: AbortSignal
+  retry?: boolean
+}
+
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  const { method = 'GET', body, signal, retry = true } = options
+  const token = options.token !== undefined ? options.token : accessToken
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // Required by the API for cart and checkout writes (blocks cross-site form posts).
+  if (method !== 'GET') headers['X-Cart-Request'] = '1'
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: 'same-origin',
+    signal,
+  })
+
+  if (response.status === 401 && retry && options.token === undefined && accessToken && refreshAccess) {
+    const fresh = await refreshAccess()
+    if (fresh) return api<T>(path, { ...options, retry: false })
+  }
+
+  const text = await response.text()
+  const data: unknown = text ? safeJson(text) : null
+  if (!response.ok) throw new ApiError(errorMessage(data, response.status), response.status, data)
+  return data as T
+}
+
+function safeJson(text: string) {
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return text
+  }
+}
+
+function errorMessage(data: unknown, status: number) {
+  if (data && typeof data === 'object' && 'message' in data) {
+    const message = (data as { message: unknown }).message
+    if (Array.isArray(message)) return message.join('. ')
+    if (typeof message === 'string') return message
+  }
+  if (status >= 500) return 'Something went wrong on our side. Please try again.'
+  return 'The request could not be completed.'
+}
