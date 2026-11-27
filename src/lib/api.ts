@@ -59,6 +59,21 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   return data as T
 }
 
+// Multipart upload (images). The browser sets the multipart boundary itself.
+export async function apiUpload<T>(path: string, form: FormData, method: 'POST' | 'PUT' = 'PUT', retry = true): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Cart-Request': '1' }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  const response = await fetch(`/api${path}`, { method, headers, body: form, credentials: 'same-origin' })
+  if (response.status === 401 && retry && accessToken && refreshAccess) {
+    const fresh = await refreshAccess()
+    if (fresh) return apiUpload<T>(path, form, method, false)
+  }
+  const text = await response.text()
+  const data: unknown = text ? safeJson(text) : null
+  if (!response.ok) throw new ApiError(errorMessage(data, response.status), response.status, data)
+  return data as T
+}
+
 function safeJson(text: string) {
   try {
     return JSON.parse(text) as unknown

@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Admin panel palette (Tailwind utilities: bg-brand-600, text-brand-700 ...). */
+@theme {
+  --color-brand-50: #f7f1ec;
+  --color-brand-100: #ecdfd5;
+  --color-brand-500: #9c6a54;
+  --color-brand-600: #8a5843;
+  --color-brand-700: #744836;
+  --color-brand-800: #5e3a2c;
+}
+
 /* ───────────────────────── Gladius design tokens ───────────────────────── */
 :root {
   --ground: #f6f4f0;

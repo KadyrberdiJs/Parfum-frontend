@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { CartDrawer } from './components/CartDrawer'
 import { Footer } from './components/Footer'
 import { Header, MobileMenu } from './components/Header'
@@ -15,6 +15,9 @@ import { AuthProvider } from './state/auth'
 import { CartProvider, useCart } from './state/cart'
 import { SavedProvider } from './state/saved'
 import { SiteProvider } from './state/site'
+
+// The admin panel is its own bundle, so shoppers never download it.
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 function Page() {
   const { pathname } = useRouter()
@@ -64,21 +67,41 @@ function Layout() {
   )
 }
 
-export default function App() {
+function Storefront({ session }: { session: number }) {
+  return (
+    <SiteProvider>
+      <CartProvider version={session}>
+        <SavedProvider>
+          <Layout />
+        </SavedProvider>
+      </CartProvider>
+    </SiteProvider>
+  )
+}
+
+function Root() {
+  const { pathname } = useRouter()
   // Bumped on sign-in and sign-out so the bag reloads for the new owner.
   const [session, setSession] = useState(0)
   const onSessionChange = useCallback(() => setSession((value) => value + 1), [])
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
+  return (
+    <AuthProvider onSignedIn={onSessionChange}>
+      {isAdmin ? (
+        <Suspense fallback={<div className="min-h-screen bg-stone-50" />}>
+          <AdminApp />
+        </Suspense>
+      ) : (
+        <Storefront session={session} />
+      )}
+    </AuthProvider>
+  )
+}
+
+export default function App() {
   return (
     <RouterProvider>
-      <SiteProvider>
-        <AuthProvider onSignedIn={onSessionChange}>
-          <CartProvider version={session}>
-            <SavedProvider>
-              <Layout />
-            </SavedProvider>
-          </CartProvider>
-        </AuthProvider>
-      </SiteProvider>
+      <Root />
     </RouterProvider>
   )
 }
