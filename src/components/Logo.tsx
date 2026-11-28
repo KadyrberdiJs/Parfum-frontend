@@ -1,22 +1,13 @@
-// The Gladius mark: four G-shaped curls in a pinwheel around a small square. Redrawn from the label;
-// replace with the original vector artwork when it is available.
-function Emblem({ transform }: { transform: string }) {
-  const curl = 'M -4.5 -10.8 L -4.5 -14.2 A 6.7 6.7 0 1 1 4 -4'
-  return (
-    <g className="logo-emblem" transform={transform} stroke="currentColor">
-      <path d="M -4 -4 H 4 V 4 H -4 Z" />
-      <path d={curl} />
-      <path d={curl} transform="rotate(90)" />
-      <path d={curl} transform="rotate(180)" />
-      <path d={curl} transform="rotate(270)" />
-    </g>
-  )
+// The Gladius mark: four gold G's in a pinwheel. The original artwork with its white background removed
+// (public/logo-mark.webp), so it sits on any of the site's light grounds. The wordmark stays live text.
+function Emblem({ cx, cy, size }: { cx: number; cy: number; size: number }) {
+  return <image href="/logo-mark.webp" x={cx - size / 2} y={cy - size / 2} width={size} height={size} />
 }
 
 export function LogoRow({ className = '' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 312 60" role="img" aria-label="Gladius">
-      <Emblem transform="translate(30 30) scale(1.55)" />
+      <Emblem cx={30} cy={30} size={56} />
       <text x="72" y="42" fontFamily="Cinzel, Georgia, serif" fontSize="33" letterSpacing="8.5" fill="currentColor">
         GLADIUS
       </text>
@@ -35,7 +26,7 @@ export function LogoStack({ className = '' }: { className?: string }) {
           FRAGRANCE
         </textPath>
       </text>
-      <Emblem transform="translate(120 66) scale(1.15)" />
+      <Emblem cx={120} cy={66} size={46} />
       <text x="124" y="118" textAnchor="middle" fontFamily="Cinzel, Georgia, serif" fontSize="30" letterSpacing="8" fill="currentColor">
         GLADIUS
       </text>
