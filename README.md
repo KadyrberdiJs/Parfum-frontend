@@ -79,6 +79,5 @@ Chosen at checkout: `POST /orders` accepts `giftPackageId`, `giftRecipient` (lab
 
 ## Known follow-ups
 
-- The refresh token is stored in `localStorage`; an httpOnly cookie set by the API would be safer.
 - Order status updates are fetched on page load; the API's socket gateway could push them live.
 - Fonts load from Google Fonts with system fallbacks (Optima/Georgia) if blocked.

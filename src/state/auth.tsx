@@ -2,11 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api, onAccessExpired, setAccessToken } from '../lib/api'
 import type { User } from '../lib/types'
 
-// The access token lives in memory only. The refresh token is kept in localStorage so a reload keeps the
-// customer signed in; moving it to an httpOnly cookie set by the API would be safer (see README).
-const REFRESH_KEY = 'gladius.refresh'
+// The access token lives in memory only. The refresh token is an httpOnly cookie set by the API, so page
+// scripts never see it. localStorage holds only a non-secret "signed in" flag: it saves guests a pointless
+// refresh call on every load and keeps sign-in and sign-out synchronized across open tabs.
+const SESSION_KEY = 'gladius.session'
+// Where older builds kept the refresh token itself; removed on load.
+const LEGACY_REFRESH_KEY = 'gladius.refresh'
 
-type Tokens = { accessToken: string; refreshToken: string }
+type Tokens = { accessToken: string }
 type RegisterInput = { fullName: string; username: string; email?: string; password: string }
 
 type AuthValue = {
@@ -24,16 +27,15 @@ let refreshing: Promise<string | null> | null = null
 // One refresh at a time: parallel 401s share the same request.
 function refreshTokens(): Promise<string | null> {
   if (refreshing) return refreshing
-  const refreshToken = localStorage.getItem(REFRESH_KEY)
-  if (!refreshToken) return Promise.resolve(null)
-  refreshing = api<Tokens>('/auth/refresh', { method: 'POST', token: refreshToken })
+  if (!localStorage.getItem(SESSION_KEY)) return Promise.resolve(null)
+  // token: null — the refresh cookie authenticates this call, not the (expired) access token.
+  refreshing = api<Tokens>('/auth/refresh', { method: 'POST', token: null })
     .then((tokens) => {
-      localStorage.setItem(REFRESH_KEY, tokens.refreshToken)
       setAccessToken(tokens.accessToken)
       return tokens.accessToken
     })
     .catch(() => {
-      localStorage.removeItem(REFRESH_KEY)
+      localStorage.removeItem(SESSION_KEY)
       setAccessToken(null)
       return null
     })
@@ -48,6 +50,7 @@ export function AuthProvider({ children, onSignedIn }: { children: ReactNode; on
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
+    localStorage.removeItem(LEGACY_REFRESH_KEY)
     onAccessExpired(async () => {
       const token = await refreshTokens()
       if (!token) setUser(null)
@@ -63,7 +66,7 @@ export function AuthProvider({ children, onSignedIn }: { children: ReactNode; on
   // Keep sign-out and sign-in synchronized across open browser tabs.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== REFRESH_KEY) return
+      if (event.key !== SESSION_KEY) return
       if (!event.newValue) {
         setAccessToken(null)
         setUser(null)
@@ -84,7 +87,7 @@ export function AuthProvider({ children, onSignedIn }: { children: ReactNode; on
 
   const startSession = useCallback(
     async (tokens: Tokens) => {
-      localStorage.setItem(REFRESH_KEY, tokens.refreshToken)
+      localStorage.setItem(SESSION_KEY, '1')
       setAccessToken(tokens.accessToken)
       // Move anything added to the bag as a guest into the account's bag.
       await api('/cart/merge', { method: 'POST' }).catch(() => undefined)
@@ -111,9 +114,9 @@ export function AuthProvider({ children, onSignedIn }: { children: ReactNode; on
   )
 
   const logout = useCallback(async () => {
-    const refreshToken = localStorage.getItem(REFRESH_KEY)
-    if (refreshToken) await api('/auth/logout', { method: 'POST', token: refreshToken }).catch(() => undefined)
-    localStorage.removeItem(REFRESH_KEY)
+    // The API revokes the refresh cookie's session and clears the cookie.
+    await api('/auth/logout', { method: 'POST', token: null }).catch(() => undefined)
+    localStorage.removeItem(SESSION_KEY)
     setAccessToken(null)
     setUser(null)
     onSignedIn?.()
