@@ -107,8 +107,8 @@ function ProductDetail({ product }: { product: Product }) {
   const cut = description.lastIndexOf(' ', 110)
   const shortDescription = description.length > 110 ? `${description.slice(0, cut > 0 ? cut : 110)}…` : description
   const giftFrom = home?.giftPackages.length ? Math.min(...home.giftPackages.map((gift) => Number(gift.price))) : null
-  const photos = product.images.slice(0, 3)
-  const tiles = photos.length + 1
+  const photos = product.images.slice(0, 4)
+  const tiles = Math.max(photos.length, 1)
 
   useEffect(() => {
     return () => cart.clearError()
@@ -187,12 +187,13 @@ function ProductDetail({ product }: { product: Product }) {
                 />
               </button>
             ))}
-            <div className="gt gt-art">
-              <div className="gt-in">
-                <RefillBottle ml={selected?.ml ?? 30} title={product.name} />
+            {photos.length === 0 && (
+              <div className="gt">
+                <div className="gt-in">
+                  <RefillBottle ml={selected?.ml ?? 30} title={product.name} />
+                </div>
               </div>
-              <span className="gt-cap">Your Gladius refill · {selected?.ml ?? 30} ml</span>
-            </div>
+            )}
           </div>
           {tiles > 1 && (
             <div className="dashes dashes-ink gal-dots mob" role="group" aria-label="Gallery slides">

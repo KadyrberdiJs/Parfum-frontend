@@ -3,14 +3,14 @@ import { Link } from '../lib/router'
 import type { Product } from '../lib/types'
 import { RefillBottle } from './RefillBottle'
 
-// A product shown by its original bottle; on hover, its second photo or the Gladius bottle it is refilled into.
+// A product shown by its original bottle; on hover, its second photo when it has one.
 export function ProductCard({ product, showPrice = false }: { product: Product; showPrice?: boolean }) {
   const [first, second] = product.images
   const soldOut = isSoldOut(product)
   return (
     <article className="pc-wrap">
       <Link to={`/products/${product.slug}`} className="pc" aria-label={`${product.name}${product.brand ? ` by ${product.brand}` : ''}, ${fromPrice(product)}`}>
-        <div className="pc-img">
+        <div className={`pc-img${second ? ' has-hover' : ''}`}>
           {first ? (
             <img className="pc-a pc-photo" src={first.url} alt="" loading="lazy" />
           ) : (
@@ -18,13 +18,7 @@ export function ProductCard({ product, showPrice = false }: { product: Product; 
               <RefillBottle ml={30} title={product.name} />
             </div>
           )}
-          {second ? (
-            <img className="pc-b pc-photo" src={second.url} alt="" loading="lazy" />
-          ) : (
-            <div className="pc-b pc-art">
-              <RefillBottle ml={30} title={product.name} />
-            </div>
-          )}
+          {second && <img className="pc-b pc-photo" src={second.url} alt="" loading="lazy" />}
           {soldOut && <span className="pc-tag">Sold out</span>}
         </div>
         <span className="pc-name">{product.name}</span>
