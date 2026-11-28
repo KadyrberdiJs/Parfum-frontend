@@ -165,7 +165,8 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
   const validate = () => {
     const found: Record<string, string> = {}
     if (name.trim().length < 2) found.name = 'Enter the fragrance name.'
-    if (!SLUG.test(slug)) found.slug = 'Lowercase letters, numbers and hyphens only.'
+    const isSlugLeftToServer = isNew && slug === ''
+    if (!isSlugLeftToServer && !SLUG.test(slug)) found.slug = 'Lowercase letters, numbers and hyphens only.'
     if (!categoryId) found.categoryId = 'Choose a category.'
     if (!shopId) found.shopId = 'Choose the shop that sells it.'
     if (sizes.length === 0) found.sizes = 'Add at least one size.'
@@ -188,7 +189,8 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
     setSaving(true)
     const base = {
       name: name.trim(),
-      slug,
+      // Left empty on create, the API makes a free slug from the name.
+      slug: slug || undefined,
       // On edit, null clears a field; on create it is simply left out.
       brand: brand.trim() || (isNew ? undefined : null),
       description: description.trim() || (isNew ? undefined : null),
@@ -308,7 +310,7 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
               <Field label="House / brand" htmlFor="p-brand" hint="Shown under the name, e.g. Tom Ford.">
                 <Input id="p-brand" value={brand} placeholder="Tom Ford" onChange={(event) => setBrand(event.target.value)} />
               </Field>
-              <Field label="Web address" htmlFor="p-slug" error={errors.slug} hint={`gladius…/products/${slug || 'oud-wood'}`}>
+              <Field label="Web address" htmlFor="p-slug" error={errors.slug} hint={slug ? `gladius…/products/${slug}` : 'Leave empty to make it from the name.'}>
                 <Input id="p-slug" value={slug} onChange={(event) => {
                   setSlugTouched(true)
                   setSlug(slugify(event.target.value))
