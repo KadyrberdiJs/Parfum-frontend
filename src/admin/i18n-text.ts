@@ -436,4 +436,21 @@ export const ADMIN_TEXT = {
   'Pick a page or type an address (e.g. https://instagram.com/…).': ['Sahypa saýlaň ýa-da salgy ýazyň (meselem https://instagram.com/…).', 'Выберите страницу или введите адрес (например https://instagram.com/…).'],
   'Choose a page': ['Sahypa saýlaň', 'Выберите страницу'],
   'Choose a page…': ['Sahypa saýlaň…', 'Выберите страницу…'],
+
+  // Discounts
+  Discount: ['Arzanladyş', 'Скидка'],
+  'Optional percentage off applied to every size.': ['Ähli göwrümlere ulanylýan hökman däl arzanladyş göterimi.', 'Необязательная скидка в процентах на все объёмы.'],
+  'Discount (%)': ['Arzanladyş (%)', 'Скидка (%)'],
+  'Starts at (optional)': ['Başlanýan wagty (hökman däl)', 'Начало (необязательно)'],
+  'Ends at (optional)': ['Gutarýan wagty (hökman däl)', 'Окончание (необязательно)'],
+  'Leave empty for no discount. Whole number from 1 to 99.': ['Arzanladyşsyz üçin boş goýuň. 1-den 99-a çenli bitin san.', 'Оставьте пустым, если скидки нет. Целое число от 1 до 99.'],
+  'Enter a whole number from 1 to 99.': ['1-den 99-a çenli bitin san giriziň.', 'Введите целое число от 1 до 99.'],
+  'Set a discount percentage before adding dates.': ['Seneleri goşmazdan öň arzanladyş göterimini belläň.', 'Сначала укажите процент скидки, затем даты.'],
+  'End date must be after start date.': ['Gutarýan wagty başlanýan wagtyndan soň bolmaly.', 'Дата окончания должна быть позже даты начала.'],
+  'Remove discount': ['Arzanladyşy aýyrmak', 'Убрать скидку'],
+  'Active now': ['Häzir işjeň', 'Активна сейчас'],
+  Scheduled: ['Meýilleşdirilen', 'Запланирована'],
+  Expired: ['Möhleti gutardy', 'Завершена'],
+  'Sale price': ['Arzanladyşly baha', 'Цена со скидкой'],
+  'Out of stock': ['Ammarda ýok', 'Нет в наличии'],
 } as const satisfies Record<string, readonly [tk: string, ru: string]>

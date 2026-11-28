@@ -27,6 +27,7 @@ export type Variant = {
   id: number
   ml: number
   price: string
+  finalPrice?: string
   sku: string | null
   available: boolean
   maxQuantity: number
@@ -39,6 +40,11 @@ export type Product = {
   brand: string | null
   description: string | null
   stockMl: number
+  discountPercent?: number | null
+  discountStartsAt?: string | null
+  discountEndsAt?: string | null
+  activeDiscountPercent?: number | null
+  inStock?: boolean
   category?: Category
   images: Image[]
   variants: Variant[]
@@ -111,7 +117,10 @@ export type CartLine = {
   ml: number
   quantity: number
   unitPrice: string
+  originalUnitPrice?: string
+  discountPercent?: number | null
   lineTotal: string
+  originalLineTotal?: string
   remainingToAddMl: number
   available: boolean
 }
@@ -119,6 +128,8 @@ export type CartLine = {
 export type Cart = {
   id: number | null
   items: CartLine[]
+  originalTotal?: string
+  discountTotal?: string
   total: string
   hasAvailabilityIssues: boolean
 }
@@ -134,6 +145,7 @@ export type Order = {
   note?: string | null
   fulfillmentType: 'DELIVERY' | 'PICKUP'
   itemsTotal: string
+  discountTotal?: string
   deliveryFee: string
   giftPackageId: number | null
   giftFee: string
@@ -150,6 +162,8 @@ export type Order = {
     ml: number
     quantity: number
     unitPrice: string
+    originalUnitPrice?: string | null
+    discountPercent?: number | null
     lineTotal: string
   }>
 } & Translated<'giftPackageName'>

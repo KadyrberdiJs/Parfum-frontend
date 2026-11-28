@@ -408,7 +408,10 @@ export function CheckoutPage() {
                 {line.imageUrl ? <img src={line.imageUrl} alt="" /> : <RefillBottle ml={line.ml} title={line.productName} />}
               </span>
               <span className="sum-text">
-                <span>{line.productName}</span>
+                <span>
+                  {line.productName}
+                  {line.discountPercent ? <span className="sale-pill" style={{ marginLeft: 8 }}>-{line.discountPercent}%</span> : null}
+                </span>
                 {line.brand && <span className="acc small">{line.brand}</span>}
                 <span className="muted small">
                   {line.ml} {t.common.ml} {bottleName(line.ml, t).toLowerCase()} × {line.quantity}
@@ -423,14 +426,23 @@ export function CheckoutPage() {
                   </span>
                 )}
               </span>
-              <span className="small">{money(line.lineTotal)}</span>
+              <span className="price-stack small">
+                {line.discountPercent && line.originalLineTotal && <span className="price-old tiny">{money(line.originalLineTotal)}</span>}
+                <span className={line.discountPercent ? 'price-sale' : undefined}>{money(line.lineTotal)}</span>
+              </span>
             </div>
           ))}
           <div className="sum-totals">
             <div className="row-between">
               <span className="muted">{c.fragrances}</span>
-              <span>{money(cart.total)}</span>
+              <span>{money(Number(cart.discountTotal) > 0 && cart.originalTotal ? cart.originalTotal : cart.total)}</span>
             </div>
+            {Number(cart.discountTotal) > 0 && (
+              <div className="row-between">
+                <span className="muted">{t.common.discount}</span>
+                <span className="price-sale">- {money(cart.discountTotal!)}</span>
+              </div>
+            )}
             {gift && (
               <div className="row-between">
                 <span className="muted">{tr(gift, 'name')}</span>

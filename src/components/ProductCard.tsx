@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n'
-import { isSoldOut, priceLabel } from '../lib/format'
+import { activeDiscount, isSoldOut, originalPriceLabel, priceLabel } from '../lib/format'
 import { Link } from '../lib/router'
 import type { Product } from '../lib/types'
 import { RefillBottle } from './RefillBottle'
@@ -10,10 +10,12 @@ export function ProductCard({ product, showPrice = false }: { product: Product; 
   const name = product.name
   const [first, second] = product.images
   const price = priceLabel(product, t)
+  const originalPrice = originalPriceLabel(product, t)
+  const discount = activeDiscount(product)
   const soldOut = isSoldOut(product)
   return (
     <article className="pc-wrap">
-      <Link to={`/products/${product.slug}`} className="pc" aria-label={t.card.aria(name, product.brand, price)}>
+      <Link to={`/products/${product.slug}`} className={`pc${soldOut ? ' is-sold-out' : ''}`} aria-label={t.card.aria(name, product.brand, price)}>
         <div className={`pc-img${second ? ' has-hover' : ''}`}>
           {first ? (
             <img className="pc-a pc-photo" src={first.url} alt="" loading="lazy" />
@@ -23,12 +25,15 @@ export function ProductCard({ product, showPrice = false }: { product: Product; 
             </div>
           )}
           {second && <img className="pc-b pc-photo" src={second.url} alt="" loading="lazy" />}
-          {soldOut && <span className="pc-tag">{t.card.soldOut}</span>}
+          {soldOut ? <span className="pc-tag">{t.card.soldOut}</span> : discount ? <span className="pc-tag pc-tag-sale">-{discount}%</span> : null}
         </div>
         <span className="pc-name">{name}</span>
         {product.brand && <span className="pc-sub">{product.brand}</span>}
         {showPrice && (
-          <span className="pc-price">{price}</span>
+          <span className="pc-price">
+            {originalPrice && <span className="price-old">{originalPrice}</span>}
+            <span className={originalPrice ? 'price-sale' : undefined}>{price}</span>
+          </span>
         )}
       </Link>
     </article>

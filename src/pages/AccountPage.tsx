@@ -237,23 +237,33 @@ function OrderCard({
         </div>
       )}
 
-      {order.items.map((item) => (
-        <div key={item.id} className="sum-line">
-          <span className="sum-img">
-            {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <RefillBottle ml={item.ml} title={item.productName} />}
-          </span>
-          <span className="sum-text">
-            <span>{item.productName}</span>
-            {item.brand && <span className="acc small">{item.brand}</span>}
-            <span className="muted small">
-              {item.ml} {t.common.ml} × {item.quantity}
+      {order.items.map((item) => {
+        const originalLineTotal = item.originalUnitPrice ? Number(item.originalUnitPrice) * item.quantity : null
+        return (
+          <div key={item.id} className="sum-line">
+            <span className="sum-img">
+              {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <RefillBottle ml={item.ml} title={item.productName} />}
             </span>
-          </span>
-          <span className="small">{money(item.lineTotal)}</span>
-        </div>
-      ))}
+            <span className="sum-text">
+              <span>
+                {item.productName}
+                {item.discountPercent ? <span className="sale-pill" style={{ marginLeft: 8 }}>-{item.discountPercent}%</span> : null}
+              </span>
+              {item.brand && <span className="acc small">{item.brand}</span>}
+              <span className="muted small">
+                {item.ml} {t.common.ml} × {item.quantity}
+              </span>
+            </span>
+            <span className="price-stack small">
+              {originalLineTotal !== null && <span className="price-old tiny">{money(originalLineTotal)}</span>}
+              <span className={originalLineTotal !== null ? 'price-sale' : undefined}>{money(item.lineTotal)}</span>
+            </span>
+          </div>
+        )
+      })}
 
       <div className="order-meta">
+        {Number(order.discountTotal) > 0 && <p className="price-sale small">{a.discount(money(order.discountTotal!))}</p>}
         {order.fulfillmentType === 'DELIVERY' && order.address && (
           <p className="muted small">
             {a.addressLabel}: {order.address}

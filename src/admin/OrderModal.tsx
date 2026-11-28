@@ -69,7 +69,8 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
       ...(order.note ? [`${a('Note')}: ${order.note}`] : []),
       '',
       `${a('Items')}:`,
-      ...order.items.map((item) => `- ${item.productName}${item.brand ? ` (${item.brand})` : ''} · ${item.ml} ml × ${item.quantity} = ${tmt(item.lineTotal)}`),
+      ...order.items.map((item) => `- ${item.productName}${item.brand ? ` (${item.brand})` : ''} · ${item.ml} ml × ${item.quantity}${item.discountPercent ? ` (-${item.discountPercent}%)` : ''} = ${tmt(item.lineTotal)}`),
+      ...(Number(order.discountTotal) > 0 ? [`${a('Discount')}: -${tmt(order.discountTotal!)}`] : []),
       ...(order.giftPackageName
         ? [
             `${a('Gift')}: ${order.giftPackageName}${order.giftRecipient ? ` (${a('for {name}', { name: order.giftRecipient })})` : ''}${Number(order.giftFee) > 0 ? ` — ${tmt(order.giftFee)}` : ''}`,
@@ -153,18 +154,27 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
       <div className="mt-4 overflow-hidden rounded-xl border border-stone-200 sm:mt-5 sm:rounded-md">
         {/* Mobile items list */}
         <ul className="divide-y divide-stone-100 sm:hidden">
-          {order.items.map((item) => (
-            <li key={item.id} className="flex items-start justify-between gap-3 px-3.5 py-3">
-              <div className="min-w-0">
-                <p className="font-medium text-stone-900">{item.productName}</p>
-                {item.brand && <p className="text-xs text-stone-500">{item.brand}</p>}
-                <p className="mt-0.5 text-xs text-stone-500">
-                  {item.ml} ml × {item.quantity}
-                </p>
-              </div>
-              <span className="shrink-0 text-sm font-medium text-stone-900">{tmt(item.lineTotal)}</span>
-            </li>
-          ))}
+          {order.items.map((item) => {
+            const originalLine = item.originalUnitPrice ? Number(item.originalUnitPrice) * item.quantity : null
+            return (
+              <li key={item.id} className="flex items-start justify-between gap-3 px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 font-medium text-stone-900">
+                    <span>{item.productName}</span>
+                    {item.discountPercent ? <Badge tone="brand">-{item.discountPercent}%</Badge> : null}
+                  </p>
+                  {item.brand && <p className="text-xs text-stone-500">{item.brand}</p>}
+                  <p className="mt-0.5 text-xs text-stone-500">
+                    {item.ml} ml × {item.quantity}
+                  </p>
+                </div>
+                <span className="flex shrink-0 flex-col items-end">
+                  {originalLine !== null && <span className="text-xs text-stone-400 line-through">{tmt(originalLine)}</span>}
+                  <span className="text-sm font-medium text-stone-900">{tmt(item.lineTotal)}</span>
+                </span>
+              </li>
+            )
+          })}
         </ul>
 
         {/* Desktop items table */}
@@ -178,21 +188,31 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
-            {order.items.map((item) => (
-              <tr key={item.id}>
-                <td className="px-4 py-2.5">
-                  <span className="font-medium">{item.productName}</span>
-                  {item.brand && <span className="block text-xs text-stone-500">{item.brand}</span>}
-                </td>
-                <td className="px-4 py-2.5 text-stone-600">{item.ml} ml</td>
-                <td className="px-4 py-2.5 text-right">{item.quantity}</td>
-                <td className="px-4 py-2.5 text-right">{tmt(item.lineTotal)}</td>
-              </tr>
-            ))}
+            {order.items.map((item) => {
+              const originalLine = item.originalUnitPrice ? Number(item.originalUnitPrice) * item.quantity : null
+              return (
+                <tr key={item.id}>
+                  <td className="px-4 py-2.5">
+                    <span className="flex items-center gap-2 font-medium">
+                      <span>{item.productName}</span>
+                      {item.discountPercent ? <Badge tone="brand">-{item.discountPercent}%</Badge> : null}
+                    </span>
+                    {item.brand && <span className="block text-xs text-stone-500">{item.brand}</span>}
+                  </td>
+                  <td className="px-4 py-2.5 text-stone-600">{item.ml} ml</td>
+                  <td className="px-4 py-2.5 text-right">{item.quantity}</td>
+                  <td className="px-4 py-2.5 text-right">
+                    {originalLine !== null && <span className="mr-1.5 text-xs text-stone-400 line-through">{tmt(originalLine)}</span>}
+                    <span>{tmt(item.lineTotal)}</span>
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
         <dl className="space-y-1 border-t border-stone-200 bg-stone-50 px-3.5 py-3 text-[13px] sm:px-4">
           <Row label={a('Fragrances')} value={tmt(order.itemsTotal)} />
+          {Number(order.discountTotal) > 0 && <Row label={a('Discount')} value={`-${tmt(order.discountTotal!)}`} />}
           {Number(order.giftFee) > 0 && <Row label={a('Gift wrapping')} value={tmt(order.giftFee)} />}
           <Row label={isDelivery ? a('Delivery') : a('Pickup')} value={isDelivery ? tmt(order.deliveryFee) : a('Free')} />
           <div className="flex justify-between pt-1 text-sm font-semibold">

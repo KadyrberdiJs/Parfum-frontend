@@ -21,6 +21,35 @@ let rowKey = 0
 let pendingImageKey = 0
 const newRow = (ml: number | string, price = '', id?: number): SizeRow => ({ key: `r${rowKey++}`, id, ml: String(ml), price })
 
+function toDateTimeLocal(value: string | null | undefined): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function fromDateTimeLocal(value: string): string | null {
+  if (!value.trim()) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
+function discountedAmount(price: number, percent: number): number {
+  return Math.round(price * (100 - percent)) / 100
+}
+
+function getDiscountState(percentText: string, startsAt: string, endsAt: string): 'active' | 'scheduled' | 'expired' | null {
+  const percent = Number(percentText)
+  if (!percentText.trim() || !Number.isInteger(percent) || percent < 1 || percent > 99) return null
+  const now = Date.now()
+  const start = startsAt ? new Date(startsAt).getTime() : null
+  const end = endsAt ? new Date(endsAt).getTime() : null
+  if (start !== null && !Number.isNaN(start) && now < start) return 'scheduled'
+  if (end !== null && !Number.isNaN(end) && now >= end) return 'expired'
+  return 'active'
+}
+
 function filterValidImages(files: FileList | null, toast: (message: string, tone?: 'success' | 'error') => void, a: AdminT): File[] {
   if (!files?.length) return []
   const valid: File[] = []
@@ -58,6 +87,9 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
   const [isActive, setIsActive] = useState(true)
   const [sizes, setSizes] = useState<SizeRow[]>(() => STANDARD_SIZES.map((ml) => newRow(ml)))
   const [perMl, setPerMl] = useState('')
+  const [discountPercent, setDiscountPercent] = useState('')
+  const [discountStartsAt, setDiscountStartsAt] = useState('')
+  const [discountEndsAt, setDiscountEndsAt] = useState('')
   const [initialStock, setInitialStock] = useState('')
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([])
   const objectUrlsRef = useRef<Set<string>>(new Set())
@@ -116,6 +148,9 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
     setCategoryId(String(loaded.categoryId))
     setShopId(String(loaded.shopId))
     setIsActive(loaded.isActive)
+    setDiscountPercent(loaded.discountPercent ? String(loaded.discountPercent) : '')
+    setDiscountStartsAt(toDateTimeLocal(loaded.discountStartsAt))
+    setDiscountEndsAt(toDateTimeLocal(loaded.discountEndsAt))
     setSizes([...loaded.variants].sort((a, b) => a.ml - b.ml).map((variant) => newRow(variant.ml, String(Number(variant.price)), variant.id)))
   }, [product.data])
 
@@ -125,7 +160,18 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
 
   const isDirty = (() => {
     if (isNew) {
-      return Boolean(name.trim() || brand.trim() || description.trim() || categoryId || initialStock || pendingImages.length > 0 || sizes.some((row) => row.price.trim()))
+      return Boolean(
+        name.trim() ||
+          brand.trim() ||
+          description.trim() ||
+          categoryId ||
+          initialStock ||
+          discountPercent.trim() ||
+          discountStartsAt ||
+          discountEndsAt ||
+          pendingImages.length > 0 ||
+          sizes.some((row) => row.price.trim()),
+      )
     }
     const loaded = product.data
     if (!loaded) return false
@@ -140,6 +186,9 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
       description !== (loaded.description ?? '') ||
       categoryId !== String(loaded.categoryId) ||
       isActive !== loaded.isActive ||
+      discountPercent !== (loaded.discountPercent ? String(loaded.discountPercent) : '') ||
+      discountStartsAt !== toDateTimeLocal(loaded.discountStartsAt) ||
+      discountEndsAt !== toDateTimeLocal(loaded.discountEndsAt) ||
       sizesChanged
     )
   })()
@@ -179,6 +228,15 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
       seen.add(ml)
     }
     if (isNew && initialStock && !(Number.isInteger(Number(initialStock)) && Number(initialStock) >= 0)) found.initialStock = a('Whole millilitres, 0 or more.')
+    if (discountPercent.trim()) {
+      const pct = Number(discountPercent)
+      if (!Number.isInteger(pct) || pct < 1 || pct > 99) found.discountPercent = a('Enter a whole number from 1 to 99.')
+    } else if (discountStartsAt || discountEndsAt) {
+      found.discountPercent = a('Set a discount percentage before adding dates.')
+    }
+    if (discountStartsAt && discountEndsAt && new Date(discountEndsAt) <= new Date(discountStartsAt)) {
+      found.discountEndsAt = a('End date must be after start date.')
+    }
     setErrors(found)
     return Object.keys(found).length === 0
   }
@@ -187,6 +245,9 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
     event.preventDefault()
     if (!validate()) return toast(a('Please check the highlighted fields.'), 'error')
     setSaving(true)
+    const parsedDiscountPercent = discountPercent.trim() ? Number(discountPercent) : null
+    const parsedDiscountStartsAt = parsedDiscountPercent ? fromDateTimeLocal(discountStartsAt) : null
+    const parsedDiscountEndsAt = parsedDiscountPercent ? fromDateTimeLocal(discountEndsAt) : null
     const base = {
       name: name.trim(),
       // Left empty on create, the API makes a free slug from the name.
@@ -196,6 +257,9 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
       description: description.trim() || (isNew ? undefined : null),
       categoryId: Number(categoryId),
       isActive,
+      discountPercent: isNew ? (parsedDiscountPercent ?? undefined) : parsedDiscountPercent,
+      discountStartsAt: isNew ? (parsedDiscountStartsAt ?? undefined) : parsedDiscountStartsAt,
+      discountEndsAt: isNew ? (parsedDiscountEndsAt ?? undefined) : parsedDiscountEndsAt,
     }
     try {
       if (isNew) {
@@ -259,6 +323,12 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
 
   if (product.error) return <ErrorNote message={product.error} onRetry={product.reload} />
   if (!isNew && !product.data) return <Loading />
+
+  const previewDiscountPercent =
+    discountPercent.trim() && Number.isInteger(Number(discountPercent)) && Number(discountPercent) >= 1 && Number(discountPercent) <= 99
+      ? Number(discountPercent)
+      : null
+  const discountState = getDiscountState(discountPercent, discountStartsAt, discountEndsAt)
 
   return (
     <form onSubmit={save} noValidate className="pb-20 lg:pb-0">
@@ -392,6 +462,7 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
                       <span className="truncate">
                         {ml > 0 ? bottleName(ml, t) : a('Enter size')}
                         {ml > 0 && price > 0 ? ` · ${tmt(Math.round((price / ml) * 100) / 100)}/ml` : ''}
+                        {previewDiscountPercent && price > 0 ? ` · ${a('Sale price')}: ${tmt(discountedAmount(price, previewDiscountPercent))}` : ''}
                       </span>
                       <IconButton type="button" label={a('Remove {ml} ml', { ml: row.ml })} icon="trash" className="-mr-1.5" onClick={() => setSizes((rows) => rows.filter((item) => item.key !== row.key))} />
                     </div>
@@ -408,6 +479,7 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
                     <th className="px-3 py-2 font-medium">Size (ml)</th>
                     <th className="px-3 py-2 font-medium">{a('Bottle')}</th>
                     <th className="px-3 py-2 font-medium">Price (TMT)</th>
+                    {previewDiscountPercent && <th className="px-3 py-2 font-medium">{a('Sale price')}</th>}
                     <th className="px-3 py-2 font-medium">{a('Per ml')}</th>
                     <th className="w-10 px-3 py-2" />
                   </tr>
@@ -425,6 +497,11 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
                         <td className="px-3 py-2">
                           <Input aria-label={a('Price for {ml} ml', { ml: row.ml })} type="number" min="0" step="0.01" inputMode="decimal" value={row.price} className="h-9 w-32" onChange={(event) => setSizes((rows) => rows.map((item) => (item.key === row.key ? { ...item, price: event.target.value } : item)))} />
                         </td>
+                        {previewDiscountPercent && (
+                          <td className="px-3 py-2 text-[13px] font-medium text-brand-700">
+                            {price > 0 ? tmt(discountedAmount(price, previewDiscountPercent)) : '—'}
+                          </td>
+                        )}
                         <td className="px-3 py-2 text-[13px] text-stone-500">{ml > 0 && price > 0 ? tmt(Math.round((price / ml) * 100) / 100) : '—'}</td>
                         <td className="px-3 py-2">
                           <IconButton type="button" label={a('Remove {ml} ml', { ml: row.ml })} icon="trash" onClick={() => setSizes((rows) => rows.filter((item) => item.key !== row.key))} />
@@ -439,6 +516,69 @@ export function ProductEditorPage({ productId }: { productId: number | null }) {
             <Button type="button" size="sm" variant="ghost" icon="plus" className="mt-3" onClick={() => setSizes((rows) => [...rows, newRow('')])}>
               {a('Add size')}
             </Button>
+          </Card>
+
+          <Card
+            title={a('Discount')}
+            description={a('Optional percentage off applied to every size.')}
+            actions={
+              <div className="flex items-center gap-2">
+                {discountState === 'active' && <Badge tone="green">{a('Active now')}</Badge>}
+                {discountState === 'scheduled' && <Badge tone="amber">{a('Scheduled')}</Badge>}
+                {discountState === 'expired' && <Badge tone="neutral">{a('Expired')}</Badge>}
+                {(discountPercent || discountStartsAt || discountEndsAt) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setDiscountPercent('')
+                      setDiscountStartsAt('')
+                      setDiscountEndsAt('')
+                    }}
+                  >
+                    {a('Remove discount')}
+                  </Button>
+                )}
+              </div>
+            }
+          >
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field
+                label={a('Discount (%)')}
+                htmlFor="p-discount"
+                error={errors.discountPercent}
+                hint={a('Leave empty for no discount. Whole number from 1 to 99.')}
+              >
+                <Input
+                  id="p-discount"
+                  type="number"
+                  min="1"
+                  max="99"
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="20"
+                  value={discountPercent}
+                  onChange={(event) => setDiscountPercent(event.target.value)}
+                />
+              </Field>
+              <Field label={a('Starts at (optional)')} htmlFor="p-discount-start">
+                <Input
+                  id="p-discount-start"
+                  type="datetime-local"
+                  value={discountStartsAt}
+                  onChange={(event) => setDiscountStartsAt(event.target.value)}
+                />
+              </Field>
+              <Field label={a('Ends at (optional)')} htmlFor="p-discount-end" error={errors.discountEndsAt}>
+                <Input
+                  id="p-discount-end"
+                  type="datetime-local"
+                  value={discountEndsAt}
+                  onChange={(event) => setDiscountEndsAt(event.target.value)}
+                />
+              </Field>
+            </div>
           </Card>
 
           {isNew ? (

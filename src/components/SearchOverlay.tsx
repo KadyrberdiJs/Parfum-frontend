@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useI18n } from '../i18n'
-import { priceLabel } from '../lib/format'
+import { activeDiscount, isSoldOut, originalPriceLabel, priceLabel } from '../lib/format'
 import { Link, useRouter } from '../lib/router'
 import type { Product } from '../lib/types'
 import { Icon } from './Icon'
@@ -159,24 +159,39 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
           {searching && <p className="muted small mt-s">{s.searching}</p>}
           {results && !searching && (
             <div className="search-results">
-              {results.map((product) => (
-                <Link
-                  key={product.id}
-                  to={`/products/${product.slug}`}
-                  className="search-row"
-                  onClick={() => {
-                    saveRecent(query)
-                    onClose()
-                  }}
-                >
-                  <span className="thumb">{product.images[0] ? <img src={product.images[0].url} alt="" loading="lazy" decoding="async" /> : <RefillBottle title={product.name} />}</span>
-                  <span className="search-text">
-                    <span>{product.name}</span>
-                    <span className="acc small">{product.brand}</span>
-                  </span>
-                  <span className="muted small">{priceLabel(product, t)}</span>
-                </Link>
-              ))}
+              {results.map((product) => {
+                const soldOut = isSoldOut(product)
+                const discount = activeDiscount(product)
+                const originalPrice = originalPriceLabel(product, t)
+                return (
+                  <Link
+                    key={product.id}
+                    to={`/products/${product.slug}`}
+                    className={`search-row${soldOut ? ' is-sold-out' : ''}`}
+                    onClick={() => {
+                      saveRecent(query)
+                      onClose()
+                    }}
+                  >
+                    <span className="thumb">{product.images[0] ? <img src={product.images[0].url} alt="" loading="lazy" decoding="async" /> : <RefillBottle title={product.name} />}</span>
+                    <span className="search-text">
+                      <span className="row-gap">
+                        <span>{product.name}</span>
+                        {soldOut ? (
+                          <span className="muted tiny">({t.card.soldOut})</span>
+                        ) : discount ? (
+                          <span className="sale-pill">-{discount}%</span>
+                        ) : null}
+                      </span>
+                      <span className="acc small">{product.brand}</span>
+                    </span>
+                    <span className="price-stack small">
+                      {originalPrice && <span className="price-old tiny">{originalPrice}</span>}
+                      <span className={originalPrice ? 'price-sale' : 'muted'}>{priceLabel(product, t)}</span>
+                    </span>
+                  </Link>
+                )
+              })}
               {results.length > 0 && (
                 <button type="button" className="dlink mt-s" onClick={() => submitQuery(query)}>
                   – {s.viewAll(query.trim())} –

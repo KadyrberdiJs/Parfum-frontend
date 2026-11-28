@@ -2,7 +2,7 @@ import type { HomeSectionType, Image, OrderStatus, Translated } from '../lib/typ
 
 export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'CASHIER' | 'COURIER' | 'CUSTOMER'
 
-export type AdminVariant = { id: number; ml: number; price: string; sku: string | null; available: boolean }
+export type AdminVariant = { id: number; ml: number; price: string; finalPrice?: string; sku: string | null; available: boolean }
 
 export type AdminProduct = {
   id: number
@@ -15,6 +15,11 @@ export type AdminProduct = {
   category?: { id: number; name: string; slug: string }
   shopId: number
   stockMl: number
+  discountPercent?: number | null
+  discountStartsAt?: string | null
+  discountEndsAt?: string | null
+  activeDiscountPercent?: number | null
+  inStock?: boolean
   images: Image[]
   variants: AdminVariant[]
   createdAt: string
@@ -41,6 +46,7 @@ export type AdminOrder = {
   note: string | null
   fulfillmentType: 'DELIVERY' | 'PICKUP'
   itemsTotal: string
+  discountTotal?: string
   deliveryFee: string
   giftFee: string
   giftPackageName: string | null
@@ -49,7 +55,20 @@ export type AdminOrder = {
   total: string
   createdAt: string
   updatedAt: string
-  items: Array<{ id: number; productId: number; productName: string; brand: string | null; imageUrl: string | null; sku: string | null; ml: number; quantity: number; unitPrice: string; lineTotal: string }>
+  items: Array<{
+    id: number
+    productId: number
+    productName: string
+    brand: string | null
+    imageUrl: string | null
+    sku: string | null
+    ml: number
+    quantity: number
+    unitPrice: string
+    originalUnitPrice?: string | null
+    discountPercent?: number | null
+    lineTotal: string
+  }>
 }
 
 export type AdminCategory = { id: number; name: string; slug: string; description: string | null; parentId: number | null; children?: AdminCategory[] } & Translated<'name' | 'description'>

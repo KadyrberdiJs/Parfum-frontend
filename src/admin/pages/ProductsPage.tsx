@@ -158,25 +158,44 @@ export function ProductsPage() {
               <ul className="divide-y divide-stone-100 md:hidden">
                 {shown.map((product) => {
                   const sizes = [...product.variants].sort((a, b) => a.ml - b.ml)
-                  const cheapest = sizes.reduce<number | null>((min, size) => (min === null || Number(size.price) < min ? Number(size.price) : min), null)
+                  const cheapestVariant = [...sizes].sort((x, y) => Number(x.finalPrice ?? x.price) - Number(y.finalPrice ?? y.price))[0]
+                  const cheapestFinal = cheapestVariant ? Number(cheapestVariant.finalPrice ?? cheapestVariant.price) : null
+                  const cheapestOriginal = cheapestVariant ? Number(cheapestVariant.price) : null
+                  const hasDiscount = Boolean(product.activeDiscountPercent)
+                  const outOfStock = product.inStock === false || product.stockMl === 0
                   return (
                     <li key={product.id}>
                       <Link to={`/admin/products/${product.id}`} className="flex items-center gap-3 px-4 py-3.5 active:bg-stone-50">
-                        <span className="flex h-14 w-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-stone-100">
+                        <span className={cx('flex h-14 w-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-stone-100', outOfStock && 'opacity-55 grayscale')}>
                           {product.images[0] ? <img src={product.images[0].url} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-11 w-8" />}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium text-stone-900">{product.name}</span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate font-medium text-stone-900">{product.name}</span>
+                            {product.activeDiscountPercent ? (
+                              <Badge tone="brand">-{product.activeDiscountPercent}%</Badge>
+                            ) : product.discountPercent ? (
+                              <Badge tone="neutral">-{product.discountPercent}%</Badge>
+                            ) : null}
+                          </span>
                           <span className="block truncate text-xs text-stone-500">
                             {[product.brand, product.category?.name].filter(Boolean).join(' · ') || '—'}
                           </span>
                           <span className="mt-1 block truncate text-xs text-stone-600">
                             {sizes.map((size) => size.ml).join(' · ')} ml
-                            {cheapest !== null ? ` · ${a('from {price}', { price: tmt(cheapest) })}` : ''}
+                            {cheapestFinal !== null ? (
+                              <>
+                                {' · '}
+                                {hasDiscount && cheapestOriginal !== null && <span className="mr-1 text-stone-400 line-through">{tmt(cheapestOriginal)}</span>}
+                                <span className={hasDiscount ? 'font-medium text-brand-700' : undefined}>{a('from {price}', { price: tmt(cheapestFinal) })}</span>
+                              </>
+                            ) : (
+                              ''
+                            )}
                           </span>
                         </span>
                         <span className="flex flex-none flex-col items-end gap-1.5">
-                          <Badge tone={product.stockMl === 0 ? 'red' : product.stockMl < LOW_STOCK_ML ? 'amber' : 'neutral'}>{product.stockMl} ml</Badge>
+                          <Badge tone={outOfStock ? 'red' : product.stockMl < LOW_STOCK_ML ? 'amber' : 'neutral'}>{product.stockMl} ml</Badge>
                           {product.isActive ? <Badge tone="green">{a('On sale')}</Badge> : <Badge>{a('Hidden')}</Badge>}
                         </span>
                       </Link>
@@ -200,18 +219,29 @@ export function ProductsPage() {
                   <tbody className="divide-y divide-stone-100">
                     {shown.map((product) => {
                       const sizes = [...product.variants].sort((a, b) => a.ml - b.ml)
-                      const cheapest = sizes.reduce<number | null>((min, size) => (min === null || Number(size.price) < min ? Number(size.price) : min), null)
+                      const cheapestVariant = [...sizes].sort((x, y) => Number(x.finalPrice ?? x.price) - Number(y.finalPrice ?? y.price))[0]
+                      const cheapestFinal = cheapestVariant ? Number(cheapestVariant.finalPrice ?? cheapestVariant.price) : null
+                      const cheapestOriginal = cheapestVariant ? Number(cheapestVariant.price) : null
+                      const hasDiscount = Boolean(product.activeDiscountPercent)
+                      const outOfStock = product.inStock === false || product.stockMl === 0
                       return (
                         <tr key={product.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate(`/admin/products/${product.id}`)}>
                           <td className="px-5 py-3">
                             <div className="flex items-center gap-3">
-                              <span className="flex h-12 w-10 flex-none items-center justify-center overflow-hidden rounded bg-stone-100">
+                              <span className={cx('flex h-12 w-10 flex-none items-center justify-center overflow-hidden rounded bg-stone-100', outOfStock && 'opacity-55 grayscale')}>
                                 {product.images[0] ? <img src={product.images[0].url} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-10 w-8" />}
                               </span>
                               <span>
-                                <Link to={`/admin/products/${product.id}`} className="font-medium text-stone-900 hover:underline">
-                                  {product.name}
-                                </Link>
+                                <span className="flex items-center gap-2">
+                                  <Link to={`/admin/products/${product.id}`} className="font-medium text-stone-900 hover:underline">
+                                    {product.name}
+                                  </Link>
+                                  {product.activeDiscountPercent ? (
+                                    <Badge tone="brand">-{product.activeDiscountPercent}%</Badge>
+                                  ) : product.discountPercent ? (
+                                    <Badge tone="neutral">-{product.discountPercent}%</Badge>
+                                  ) : null}
+                                </span>
                                 <span className="block text-xs text-stone-500">{product.brand}</span>
                               </span>
                             </div>
@@ -219,10 +249,17 @@ export function ProductsPage() {
                           <td className="px-5 py-3 text-stone-600">{product.category?.name ?? '—'}</td>
                           <td className="px-5 py-3 text-stone-600">
                             {sizes.map((size) => size.ml).join(' · ')} ml
-                            {cheapest !== null && <span className="block text-xs text-stone-500">{a('from {price}', { price: tmt(cheapest) })}</span>}
+                            {cheapestFinal !== null && (
+                              <span className="block text-xs text-stone-500">
+                                {hasDiscount && cheapestOriginal !== null && <span className="mr-1.5 text-stone-400 line-through">{tmt(cheapestOriginal)}</span>}
+                                <span className={hasDiscount ? 'font-medium text-brand-700' : undefined}>{a('from {price}', { price: tmt(cheapestFinal) })}</span>
+                              </span>
+                            )}
                           </td>
                           <td className="px-5 py-3 text-right">
-                            <Badge tone={product.stockMl === 0 ? 'red' : product.stockMl < LOW_STOCK_ML ? 'amber' : 'neutral'}>{product.stockMl} ml</Badge>
+                            <Badge tone={outOfStock ? 'red' : product.stockMl < LOW_STOCK_ML ? 'amber' : 'neutral'}>
+                              {outOfStock && product.stockMl > 0 ? `${product.stockMl} ml · ${a('Out of stock')}` : `${product.stockMl} ml`}
+                            </Badge>
                           </td>
                           <td className="px-5 py-3">{product.isActive ? <Badge tone="green">{a('On sale')}</Badge> : <Badge>{a('Hidden')}</Badge>}</td>
                         </tr>

@@ -3,7 +3,7 @@ import { getMessages } from '../i18n'
 import { api, ApiError } from '../lib/api'
 import type { Cart } from '../lib/types'
 
-const EMPTY: Cart = { id: null, items: [], total: '0.00', hasAvailabilityIssues: false }
+const EMPTY: Cart = { id: null, items: [], originalTotal: '0.00', discountTotal: '0.00', total: '0.00', hasAvailabilityIssues: false }
 
 type CartValue = {
   cart: Cart

@@ -62,12 +62,26 @@ export function CartDrawer() {
                   </Link>
                   <div className="line-info">
                     <div className="line-top">
-                      <span>{line.productName}</span>
-                      <span className="small">{money(line.lineTotal)}</span>
+                      <span>
+                        {line.productName}
+                        {line.discountPercent ? <span className="sale-pill" style={{ marginLeft: 8 }}>-{line.discountPercent}%</span> : null}
+                      </span>
+                      <span className="price-stack small">
+                        {line.discountPercent && line.originalLineTotal && <span className="price-old tiny">{money(line.originalLineTotal)}</span>}
+                        <span className={line.discountPercent ? 'price-sale' : undefined}>{money(line.lineTotal)}</span>
+                      </span>
                     </div>
                     {line.brand && <span className="acc small">{line.brand}</span>}
                     <span className="muted small">
-                      {line.ml} {t.common.ml} · {bottleName(line.ml, t)} · {money(line.unitPrice)}
+                      {line.ml} {t.common.ml} · {bottleName(line.ml, t)} ·{' '}
+                      {line.discountPercent && line.originalUnitPrice ? (
+                        <>
+                          <span className="price-old">{money(line.originalUnitPrice)}</span>{' '}
+                          <span className="price-sale">{money(line.unitPrice)}</span>
+                        </>
+                      ) : (
+                        money(line.unitPrice)
+                      )}
                     </span>
                     {!line.available && <span className="err small">{c.notEnough}</span>}
                     <div className="line-actions">
@@ -98,6 +112,12 @@ export function CartDrawer() {
               )}
             </div>
             <div className="drawer-foot">
+              {Number(cart.discountTotal) > 0 && (
+                <div className="row-between small">
+                  <span className="muted">{t.common.discount}</span>
+                  <span className="price-sale">- {money(cart.discountTotal!)}</span>
+                </div>
+              )}
               <div className="row-between">
                 <span>{c.subtotal}</span>
                 <span className="big">{money(cart.total)}</span>

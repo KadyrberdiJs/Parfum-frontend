@@ -4,7 +4,7 @@ import { ProductCard } from '../components/ProductCard'
 import { RefillBottle } from '../components/RefillBottle'
 import { useI18n } from '../i18n'
 import { api, ApiError } from '../lib/api'
-import { bottleDetail, bottleName, money } from '../lib/format'
+import { activeDiscount, bottleDetail, bottleName, effectivePrice, isSoldOut, money } from '../lib/format'
 import { Link } from '../lib/router'
 import type { Product } from '../lib/types'
 import { useCart } from '../state/cart'
@@ -109,7 +109,9 @@ function ProductDetail({ product }: { product: Product }) {
   const gallery = useRef<HTMLDivElement>(null)
 
   const selected = variants.find((variant) => variant.id === selectedId) ?? defaultVariant
-  const soldOut = variants.every((variant) => !variant.available)
+  const soldOut = isSoldOut(product)
+  const discount = activeDiscount(product)
+  const selectedPrice = selected ? effectivePrice(selected) : ''
   const left = product.stockMl - inCartMl
   const isSaved = saved.has(product.id)
   const description = product.description ?? ''
@@ -146,7 +148,7 @@ function ProductDetail({ product }: { product: Product }) {
     setGalleryIndex(index)
   }
 
-  const addLabel = soldOut ? p.soldOut : selected && !canAdd(selected.ml) ? p.notEnoughForSize : p.addToCart(selected ? money(selected.price) : '')
+  const addLabel = soldOut ? p.soldOut : selected && !canAdd(selected.ml) ? p.notEnoughForSize : p.addToCart(selected ? money(selectedPrice) : '')
   const stockLabel = soldOut ? p.soldOutRestocking : left < 80 ? p.onlyLeft(left) : p.refilledToOrder
 
   const onGalleryScroll = () => {
@@ -175,7 +177,7 @@ function ProductDetail({ product }: { product: Product }) {
       </nav>
       <div className="pdp">
         <div>
-          <div ref={gallery} className={`pdp-gal${tiles === 1 ? ' single' : ''}`} onScroll={onGalleryScroll} aria-label={p.images}>
+          <div ref={gallery} className={`pdp-gal${tiles === 1 ? ' single' : ''}${soldOut ? ' is-sold-out' : ''}`} onScroll={onGalleryScroll} aria-label={p.images}>
             {photos.map((photo, index) => (
               <button
                 key={photo.id}
@@ -223,15 +225,37 @@ function ProductDetail({ product }: { product: Product }) {
               {product.brand && <span className="acc">{product.brand}</span>}
             </div>
             <div className="pi-head-right">
-              <span className="mob pi-price-m">{selected ? money(selected.price) : ''}</span>
+              <span className="mob pi-price-m">
+                {selected && discount ? (
+                  <>
+                    <span className="price-old small">{money(selected.price)}</span>
+                    <span className="price-sale">{money(selectedPrice)}</span>
+                  </>
+                ) : (
+                  selected ? money(selectedPrice) : ''
+                )}
+              </span>
               <button className="icon-btn pi-save" aria-label={isSaved ? p.removeSaved : p.save} aria-pressed={isSaved} onClick={() => saved.toggle(product.id)}>
                 <Icon name="bookmark" className={isSaved ? 'filled' : ''} />
               </button>
             </div>
           </div>
           <div className="desk pi-price">
-            <span>{selected ? money(selected.price) : ''}</span>
+            {selected && discount ? (
+              <>
+                <span className="price-sale">{money(selectedPrice)}</span>
+                <span className="price-old small">{money(selected.price)}</span>
+                <span className="sale-pill">-{discount}%</span>
+              </>
+            ) : (
+              <span>{selected ? money(selectedPrice) : ''}</span>
+            )}
           </div>
+          {discount && (
+            <div className="mob mt-s">
+              <span className="sale-pill">-{discount}%</span>
+            </div>
+          )}
           <hr className="rule" />
 
           {selected && (
@@ -241,25 +265,35 @@ function ProductDetail({ product }: { product: Product }) {
             </span>
           )}
           <div className="sw-row" role="group" aria-label={p.chooseSize}>
-            {variants.map((variant) => (
-              <button
-                key={variant.id}
-                className={`sw${variant.id === selected?.id ? ' on' : ''}`}
-                aria-pressed={variant.id === selected?.id}
-                aria-label={`${variant.ml} ${t.common.ml}, ${bottleName(variant.ml, t)}, ${money(variant.price)}`}
-                disabled={!variant.available || !canAdd(variant.ml)}
-                onClick={() => {
-                  setSelectedId(variant.id)
-                  cart.clearError()
-                }}
-              >
-                <span className="sw-art">
-                  <RefillBottle ml={variant.ml} />
-                </span>
-                <span className="sw-ml">{variant.ml} {t.common.ml}</span>
-                <span className="muted tiny">{money(variant.price)}</span>
-              </button>
-            ))}
+            {variants.map((variant) => {
+              const variantFinalPrice = effectivePrice(variant)
+              return (
+                <button
+                  key={variant.id}
+                  className={`sw${variant.id === selected?.id ? ' on' : ''}`}
+                  aria-pressed={variant.id === selected?.id}
+                  aria-label={`${variant.ml} ${t.common.ml}, ${bottleName(variant.ml, t)}, ${money(variantFinalPrice)}`}
+                  disabled={!variant.available || !canAdd(variant.ml)}
+                  onClick={() => {
+                    setSelectedId(variant.id)
+                    cart.clearError()
+                  }}
+                >
+                  <span className="sw-art">
+                    <RefillBottle ml={variant.ml} />
+                  </span>
+                  <span className="sw-ml">{variant.ml} {t.common.ml}</span>
+                  {discount ? (
+                    <>
+                      <span className="price-old tiny">{money(variant.price)}</span>
+                      <span className="price-sale tiny">{money(variantFinalPrice)}</span>
+                    </>
+                  ) : (
+                    <span className="muted tiny">{money(variant.price)}</span>
+                  )}
+                </button>
+              )
+            })}
           </div>
           <hr className="rule" />
 

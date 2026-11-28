@@ -28,6 +28,7 @@ export function ShopPage() {
   const q = params.get('q') ?? ''
   const sort = params.get('sort') ?? 'newest'
   const savedOnly = params.get('saved') === '1'
+  const onSale = params.get('onSale') === 'true'
 
   const [products, setProducts] = useState<Product[] | null>(null)
   const [hasMore, setHasMore] = useState(false)
@@ -44,6 +45,7 @@ export function ShopPage() {
   if (category) filters.set('category', category)
   if (collection) filters.set('collection', collection)
   if (q) filters.set('q', q)
+  if (onSale) filters.set('onSale', 'true')
   if (sort !== 'newest') filters.set('sort', sort)
   if (savedOnly) filters.set('ids', savedKey || '0')
   filters.set('limit', String(PAGE_SIZE))
@@ -95,10 +97,12 @@ export function ShopPage() {
 
   const categoryInfo = categories.find((item) => item.slug === category)
   const collectionInfo = collections.find((item) => item.slug === collection)
-  const title = savedOnly ? s.savedTitle : (collectionInfo && tr(collectionInfo, 'name')) ?? (categoryInfo && tr(categoryInfo, 'name')) ?? (q ? s.resultsFor(q) : s.allTitle)
+  const title = savedOnly
+    ? s.savedTitle
+    : (collectionInfo && tr(collectionInfo, 'name')) ?? (categoryInfo && tr(categoryInfo, 'name')) ?? (onSale ? s.saleTitle : q ? s.resultsFor(q) : s.allTitle)
   const description = savedOnly
     ? s.savedDescription
-    : (collectionInfo && tr(collectionInfo, 'description')) ?? (categoryInfo && tr(categoryInfo, 'description')) ?? s.allDescription
+    : (collectionInfo && tr(collectionInfo, 'description')) ?? (categoryInfo && tr(categoryInfo, 'description')) ?? (onSale ? s.saleDescription : s.allDescription)
 
   return (
     <section className="ctn page-pad">
@@ -117,7 +121,7 @@ export function ShopPage() {
             row on mobile, and drawn as rounded pills. */}
         <div className="chips">
           <div className="chip-row" role="group" aria-label={s.category}>
-            <button className={`chip${!category && !collection && !savedOnly ? ' on' : ''}`} onClick={() => setParams({ category: null, collection: null, saved: null })}>
+            <button className={`chip${!category && !collection && !savedOnly && !onSale ? ' on' : ''}`} onClick={() => setParams({ category: null, collection: null, saved: null, onSale: null })}>
               {s.all}
             </button>
             {categories.map((item) => (
@@ -126,20 +130,25 @@ export function ShopPage() {
               </button>
             ))}
           </div>
-          {(collections.length > 0 || saved.ids.length > 0) && (
-            <div className="chip-row chip-row-col" role="group" aria-label={s.collections}>
-              {collections.map((item) => (
-                <button key={item.id} className={`chip chip-col${collection === item.slug ? ' on' : ''}`} aria-pressed={collection === item.slug} onClick={() => setParams({ collection: collection === item.slug ? null : item.slug, saved: null })}>
-                  {tr(item, 'name')}
-                </button>
-              ))}
-              {saved.ids.length > 0 && (
-                <button className={`chip chip-col${savedOnly ? ' on' : ''}`} aria-pressed={savedOnly} onClick={() => setParams({ saved: savedOnly ? null : '1', category: null, collection: null })}>
-                  {t.nav.saved(saved.ids.length)}
-                </button>
-              )}
-            </div>
-          )}
+          <div className="chip-row chip-row-col" role="group" aria-label={s.collections}>
+            <button
+              className={`chip chip-col chip-sale${onSale ? ' on' : ''}`}
+              aria-pressed={onSale}
+              onClick={() => setParams({ onSale: onSale ? null : 'true', saved: null })}
+            >
+              {s.sale}
+            </button>
+            {collections.map((item) => (
+              <button key={item.id} className={`chip chip-col${collection === item.slug ? ' on' : ''}`} aria-pressed={collection === item.slug} onClick={() => setParams({ collection: collection === item.slug ? null : item.slug, saved: null })}>
+                {tr(item, 'name')}
+              </button>
+            ))}
+            {saved.ids.length > 0 && (
+              <button className={`chip chip-col${savedOnly ? ' on' : ''}`} aria-pressed={savedOnly} onClick={() => setParams({ saved: savedOnly ? null : '1', category: null, collection: null, onSale: null })}>
+                {t.nav.saved(saved.ids.length)}
+              </button>
+            )}
+          </div>
         </div>
         <div className="toolbar-right">
           <form
@@ -179,8 +188,8 @@ export function ShopPage() {
       )}
       {products && products.length === 0 && (
         <div className="intro empty">
-          <p className="ttl empty-title">{savedOnly ? s.emptySavedTitle : s.emptyTitle}</p>
-          <p className="muted">{savedOnly ? s.emptySavedBody : s.emptyBody}</p>
+          <p className="ttl empty-title">{savedOnly ? s.emptySavedTitle : onSale ? s.emptySaleTitle : s.emptyTitle}</p>
+          <p className="muted">{savedOnly ? s.emptySavedBody : onSale ? s.emptySaleBody : s.emptyBody}</p>
           <Link to="/shop" className="dlink">
             – {s.showAll} –
           </Link>
