@@ -3,4 +3,4 @@ Disallow: /admin
 Disallow: /checkout
 Disallow: /account
 
-Sitemap: https://yourshop.com/api/sitemap.xml
+Sitemap: https://gladius-parfum.online/api/sitemap.xml
