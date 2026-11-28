@@ -4,10 +4,12 @@ import { api } from '../../lib/api'
 import { Link, useRouter, useSearchParams } from '../../lib/router'
 import { LOW_STOCK_ML, tmt } from '../format'
 import type { AdminProduct } from '../types'
+import type { AdminKey } from '../i18n'
 import { Badge, Button, Card, cx, EmptyState, errorText, ErrorNote, Input, Loading, PageHeader, useUi } from '../ui'
+import { useT } from '../i18n'
 
 const PAGE = 50
-const FILTERS = [
+const FILTERS: Array<{ value: string; label: AdminKey }> = [
   { value: '', label: 'All' },
   { value: 'active', label: 'On sale' },
   { value: 'hidden', label: 'Hidden' },
@@ -15,6 +17,7 @@ const FILTERS = [
 ]
 
 export function ProductsPage() {
+  const a = useT()
   const { navigate } = useRouter()
   const { toast } = useUi()
   const [params, setParams] = useSearchParams()
@@ -74,23 +77,23 @@ export function ProductsPage() {
   return (
     <>
       <PageHeader
-        title="Products"
-        description="Each fragrance is sold in sizes with their own price. Stock is kept in millilitres and shared by all sizes."
+        title={a('Products')}
+        description={a('Each fragrance is sold in sizes with their own price. Stock is kept in millilitres and shared by all sizes.')}
         actions={
           <Button variant="primary" icon="plus" onClick={() => navigate('/admin/products/new')}>
-            New product
+            {a('New product')}
           </Button>
         }
       />
       <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-stone-200/70 p-1 sm:rounded-lg" role="tablist" aria-label="Filter products">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-stone-200/70 p-1 sm:rounded-lg" role="tablist" aria-label={a('Filter products')}>
           {FILTERS.map((item) => (
             <button key={item.value} role="tab" aria-selected={filter === item.value} onClick={() => setParams({ stock: item.value || null })} className={cx('h-9 shrink-0 rounded-lg px-3 text-[13px] whitespace-nowrap sm:h-8 sm:rounded-md', filter === item.value ? 'bg-white font-medium text-stone-900 shadow-sm' : 'text-stone-600 hover:text-stone-900')}>
-              {item.label}
+              {a(item.label)}
             </button>
           ))}
         </div>
-        <Input type="search" placeholder="Search name or house" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full sm:w-72" aria-label="Search products" />
+        <Input type="search" placeholder={a('Search name or house')} value={search} onChange={(event) => setSearch(event.target.value)} className="w-full sm:w-72" aria-label={a('Search products')} />
       </div>
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
@@ -98,9 +101,9 @@ export function ProductsPage() {
         <Card padded={false}>
           {shown.length === 0 ? (
             <EmptyState
-              title={data.length === 0 ? 'No products yet' : 'Nothing matches'}
-              description={data.length === 0 ? 'Add your first fragrance: its sizes, prices and a photo of the original bottle.' : undefined}
-              action={data.length === 0 ? <Button variant="primary" onClick={() => navigate('/admin/products/new')}>New product</Button> : undefined}
+              title={data.length === 0 ? a('No products yet') : a('Nothing matches')}
+              description={data.length === 0 ? a('Add your first fragrance: its sizes, prices and a photo of the original bottle.') : undefined}
+              action={data.length === 0 ? <Button variant="primary" onClick={() => navigate('/admin/products/new')}>{a('New product')}</Button> : undefined}
             />
           ) : (
             <>
@@ -122,12 +125,12 @@ export function ProductsPage() {
                           </span>
                           <span className="mt-1 block truncate text-xs text-stone-600">
                             {sizes.map((size) => size.ml).join(' · ')} ml
-                            {cheapest !== null ? ` · from ${tmt(cheapest)}` : ''}
+                            {cheapest !== null ? ` · ${a('from {price}', { price: tmt(cheapest) })}` : ''}
                           </span>
                         </span>
                         <span className="flex flex-none flex-col items-end gap-1.5">
                           <Badge tone={product.stockMl === 0 ? 'red' : product.stockMl < LOW_STOCK_ML ? 'amber' : 'neutral'}>{product.stockMl} ml</Badge>
-                          {product.isActive ? <Badge tone="green">On sale</Badge> : <Badge>Hidden</Badge>}
+                          {product.isActive ? <Badge tone="green">{a('On sale')}</Badge> : <Badge>{a('Hidden')}</Badge>}
                         </span>
                       </Link>
                     </li>
@@ -140,11 +143,11 @@ export function ProductsPage() {
                 <table className="w-full min-w-[720px] text-left">
                   <thead className="border-b border-stone-200 text-xs text-stone-500">
                     <tr>
-                      <th className="px-5 py-3 font-medium">Fragrance</th>
-                      <th className="px-5 py-3 font-medium">Category</th>
-                      <th className="px-5 py-3 font-medium">Sizes</th>
-                      <th className="px-5 py-3 text-right font-medium">Stock</th>
-                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium">{a('Fragrance')}</th>
+                      <th className="px-5 py-3 font-medium">{a('Category')}</th>
+                      <th className="px-5 py-3 font-medium">{a('Sizes')}</th>
+                      <th className="px-5 py-3 text-right font-medium">{a('Stock')}</th>
+                      <th className="px-5 py-3 font-medium">{a('Status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
@@ -169,12 +172,12 @@ export function ProductsPage() {
                           <td className="px-5 py-3 text-stone-600">{product.category?.name ?? '—'}</td>
                           <td className="px-5 py-3 text-stone-600">
                             {sizes.map((size) => size.ml).join(' · ')} ml
-                            {cheapest !== null && <span className="block text-xs text-stone-500">from {tmt(cheapest)}</span>}
+                            {cheapest !== null && <span className="block text-xs text-stone-500">{a('from {price}', { price: tmt(cheapest) })}</span>}
                           </td>
                           <td className="px-5 py-3 text-right">
                             <Badge tone={product.stockMl === 0 ? 'red' : product.stockMl < LOW_STOCK_ML ? 'amber' : 'neutral'}>{product.stockMl} ml</Badge>
                           </td>
-                          <td className="px-5 py-3">{product.isActive ? <Badge tone="green">On sale</Badge> : <Badge>Hidden</Badge>}</td>
+                          <td className="px-5 py-3">{product.isActive ? <Badge tone="green">{a('On sale')}</Badge> : <Badge>{a('Hidden')}</Badge>}</td>
                         </tr>
                       )
                     })}
@@ -186,7 +189,7 @@ export function ProductsPage() {
           {hasMore && (
             <div className="border-t border-stone-100 p-3 text-center">
               <Button size="sm" onClick={() => void loadMore()} loading={loadingMore}>
-                Load more
+                {a('Load more')}
               </Button>
             </div>
           )}

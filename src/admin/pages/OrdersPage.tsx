@@ -5,10 +5,12 @@ import type { OrderStatus } from '../../lib/types'
 import { dateTime, ORDER_STATUS, tmt } from '../format'
 import { OrderModal } from '../OrderModal'
 import type { AdminOrder } from '../types'
+import type { AdminKey } from '../i18n'
 import { Badge, Button, Card, cx, EmptyState, ErrorNote, Input, Loading, PageHeader, errorText, useUi } from '../ui'
+import { useT } from '../i18n'
 
 const PAGE = 50
-const FILTERS: Array<{ value: OrderStatus | ''; label: string }> = [
+const FILTERS: Array<{ value: OrderStatus | ''; label: AdminKey }> = [
   { value: '', label: 'All' },
   { value: 'PENDING', label: 'Awaiting call' },
   { value: 'CONFIRMED', label: 'Confirmed' },
@@ -17,6 +19,7 @@ const FILTERS: Array<{ value: OrderStatus | ''; label: string }> = [
 ]
 
 export function OrdersPage() {
+  const a = useT()
   const { toast } = useUi()
   const [params, setParams] = useSearchParams()
   const status = (params.get('status') ?? '') as OrderStatus | ''
@@ -67,9 +70,9 @@ export function OrdersPage() {
 
   return (
     <>
-      <PageHeader title="Orders" description="Call each new order to confirm it and agree the delivery fee, then mark it completed once delivered or collected." actions={<Button onClick={() => setVersion((value) => value + 1)}>Refresh</Button>} />
+      <PageHeader title={a('Orders')} description={a('Call each new order to confirm it and agree the delivery fee, then mark it completed once delivered or collected.')} actions={<Button onClick={() => setVersion((value) => value + 1)}>{a('Refresh')}</Button>} />
       <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-stone-200/70 p-1 sm:rounded-lg" role="tablist" aria-label="Filter by status">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-stone-200/70 p-1 sm:rounded-lg" role="tablist" aria-label={a('Filter by status')}>
           {FILTERS.map((filter) => (
             <button
               key={filter.value}
@@ -78,11 +81,11 @@ export function OrdersPage() {
               onClick={() => setParams({ status: filter.value || null })}
               className={cx('h-9 shrink-0 rounded-lg px-3 text-[13px] whitespace-nowrap sm:h-8 sm:rounded-md', status === filter.value ? 'bg-white font-medium text-stone-900 shadow-sm' : 'text-stone-600 hover:text-stone-900')}
             >
-              {filter.label}
+              {a(filter.label)}
             </button>
           ))}
         </div>
-        <Input type="search" placeholder="Search name, phone or #number" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full sm:w-72" aria-label="Search orders" />
+        <Input type="search" placeholder={a('Search name, phone or #number')} value={search} onChange={(event) => setSearch(event.target.value)} className="w-full sm:w-72" aria-label={a('Search orders')} />
       </div>
 
       {error && <ErrorNote message={error} onRetry={() => setVersion((value) => value + 1)} />}
@@ -90,7 +93,7 @@ export function OrdersPage() {
       {orders && (
         <Card padded={false}>
           {shown.length === 0 ? (
-            <EmptyState title={search ? 'No order matches your search' : 'No orders here yet'} description={status === 'PENDING' ? 'New orders from the website appear here until you confirm them.' : undefined} />
+            <EmptyState title={search ? a('No order matches your search') : a('No orders here yet')} description={status === 'PENDING' ? a('New orders from the website appear here until you confirm them.') : undefined} />
           ) : (
             <>
               {/* Mobile list */}
@@ -114,16 +117,14 @@ export function OrdersPage() {
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
                           <span>{order.phone}</span>
                           <span>·</span>
-                          <span>{order.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup'}</span>
+                          <span>{order.fulfillmentType === 'DELIVERY' ? a('Delivery') : a('Pickup')}</span>
                           <span>·</span>
-                          <span>
-                            {count} item{count === 1 ? '' : 's'}
-                          </span>
-                          {order.giftPackageName && <Badge tone="brand">Gift</Badge>}
+                          <span>{a('{n} {n|item|items}', { n: count })}</span>
+                          {order.giftPackageName && <Badge tone="brand">{a('Gift')}</Badge>}
                         </div>
                         <div className="flex items-center justify-between gap-2 pt-0.5">
                           <span className="text-xs text-stone-400">{dateTime(order.createdAt)}</span>
-                          <Badge tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Badge>
+                          <Badge tone={ORDER_STATUS[order.status].tone}>{a(ORDER_STATUS[order.status].label)}</Badge>
                         </div>
                       </button>
                     </li>
@@ -136,12 +137,12 @@ export function OrdersPage() {
                 <table className="w-full min-w-[720px] text-left">
                   <thead className="border-b border-stone-200 text-xs text-stone-500">
                     <tr>
-                      <th className="px-5 py-3 font-medium">Order</th>
-                      <th className="px-5 py-3 font-medium">Customer</th>
-                      <th className="px-5 py-3 font-medium">Receive</th>
-                      <th className="px-5 py-3 font-medium">Items</th>
-                      <th className="px-5 py-3 text-right font-medium">Total</th>
-                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium">{a('Order')}</th>
+                      <th className="px-5 py-3 font-medium">{a('Customer')}</th>
+                      <th className="px-5 py-3 font-medium">{a('Receive')}</th>
+                      <th className="px-5 py-3 font-medium">{a('Items')}</th>
+                      <th className="px-5 py-3 text-right font-medium">{a('Total')}</th>
+                      <th className="px-5 py-3 font-medium">{a('Status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
@@ -157,18 +158,18 @@ export function OrdersPage() {
                           <span className="block font-medium">{order.fullName}</span>
                           <span className="block text-xs text-stone-500">{order.phone}</span>
                         </td>
-                        <td className="px-5 py-3 text-stone-600">{order.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup'}</td>
+                        <td className="px-5 py-3 text-stone-600">{order.fulfillmentType === 'DELIVERY' ? a('Delivery') : a('Pickup')}</td>
                         <td className="px-5 py-3 text-stone-600">
                           {order.items.reduce((sum, item) => sum + item.quantity, 0)}
                           {order.giftPackageName && (
                             <span className="ml-2">
-                              <Badge tone="brand">Gift</Badge>
+                              <Badge tone="brand">{a('Gift')}</Badge>
                             </span>
                           )}
                         </td>
                         <td className="px-5 py-3 text-right">{tmt(order.total)}</td>
                         <td className="px-5 py-3">
-                          <Badge tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Badge>
+                          <Badge tone={ORDER_STATUS[order.status].tone}>{a(ORDER_STATUS[order.status].label)}</Badge>
                         </td>
                       </tr>
                     ))}
@@ -180,7 +181,7 @@ export function OrdersPage() {
           {hasMore && (
             <div className="border-t border-stone-100 p-3 text-center">
               <Button size="sm" onClick={() => void loadMore()} loading={loadingMore}>
-                Load more
+                {a('Load more')}
               </Button>
             </div>
           )}

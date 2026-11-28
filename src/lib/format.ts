@@ -1,3 +1,4 @@
+import type { Messages } from '../i18n'
 import type { Product, Variant } from './types'
 
 export function money(value: string | number) {
@@ -11,38 +12,27 @@ export function cheapestVariant(product: Product): Variant | undefined {
 }
 
 // The price shown in listings: the 10 ml refill, or the cheapest size when a product has no 10 ml.
-export function priceLabel(product: Product) {
+export function priceLabel(product: Product, t: Messages) {
   const tenMl = product.variants.find((variant) => variant.ml === 10)
-  if (tenMl) return `${money(tenMl.price)} / 10 ml`
+  if (tenMl) return t.price.perTenMl(money(tenMl.price))
   const cheapest = cheapestVariant(product)
-  return cheapest ? `From ${money(cheapest.price)}` : ''
+  return cheapest ? t.price.from(money(cheapest.price)) : ''
 }
 
 // The Gladius bottle each size is refilled into.
-export function bottleName(ml: number) {
-  if (ml <= 20) return 'Travel spray'
-  if (ml <= 30) return 'Round flacon'
-  if (ml <= 50) return 'Square flacon'
-  return 'Flacon'
+export function bottleName(ml: number, t: Messages) {
+  if (ml <= 20) return t.bottle.travelSpray
+  if (ml <= 30) return t.bottle.roundFlacon
+  if (ml <= 50) return t.bottle.squareFlacon
+  return t.bottle.flacon
 }
 
-export function bottleDetail(ml: number) {
-  if (ml <= 30) return 'gold cap'
-  if (ml <= 50) return 'wooden cap'
+export function bottleDetail(ml: number, t: Messages) {
+  if (ml <= 30) return t.bottle.goldCap
+  if (ml <= 50) return t.bottle.woodenCap
   return ''
 }
 
 export function isSoldOut(product: Product) {
   return product.variants.length === 0 || product.variants.every((variant) => !variant.available)
 }
-
-export function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-export const STATUS_LABEL = {
-  PENDING: 'Awaiting confirmation',
-  CONFIRMED: 'Confirmed',
-  COMPLETED: 'Completed',
-  CANCELLED: 'Cancelled',
-} as const

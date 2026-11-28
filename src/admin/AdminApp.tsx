@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Icon, type IconName } from '../components/Icon'
 import { LogoRow } from '../components/Logo'
 import { api } from '../lib/api'
+import { LangSwitch, useI18n } from '../i18n'
 import { Link, matchPath, useRouter } from '../lib/router'
 import { useAuth } from '../state/auth'
 import type { AdminOrder } from './types'
@@ -14,10 +15,11 @@ import { OrdersPage } from './pages/OrdersPage'
 import { ProductEditorPage } from './pages/ProductEditorPage'
 import { ProductsPage } from './pages/ProductsPage'
 import { AdminUiProvider, Button, cx, errorText, Field, Input, Loading } from './ui'
+import { useT, type AdminKey } from './i18n'
 
-type NavEntry = { to: string; label: string; icon: IconName; superOnly?: boolean; match: (path: string) => boolean }
+type NavEntry = { to: string; label: AdminKey; icon: IconName; superOnly?: boolean; match: (path: string) => boolean }
 
-const NAV: Array<{ group: string; items: NavEntry[] }> = [
+const NAV: Array<{ group: AdminKey; items: NavEntry[] }> = [
   {
     group: 'Shop',
     items: [
@@ -44,13 +46,14 @@ const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
 
 export default function AdminApp() {
   const { user, ready } = useAuth()
+  const { t } = useI18n()
 
   useEffect(() => {
     document.title = 'Gladius Admin'
     return () => {
-      document.title = 'Gladius — Silent elegance, unforgettable presence'
+      document.title = t.meta.title
     }
-  }, [])
+  }, [t])
 
   return (
     <AdminUiProvider>
@@ -62,6 +65,7 @@ export default function AdminApp() {
 }
 
 function SignIn() {
+  const a = useT()
   const { login } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -70,13 +74,13 @@ function SignIn() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!username.trim() || !password) return setError('Enter your username and password.')
+    if (!username.trim() || !password) return setError(a('Enter your username and password.'))
     setBusy(true)
     setError('')
     try {
       await login(username.trim(), password)
     } catch (caught) {
-      setError(errorText(caught).includes('nauthorized') ? 'Username or password is incorrect.' : errorText(caught))
+      setError(errorText(caught))
     } finally {
       setBusy(false)
     }
@@ -86,12 +90,12 @@ function SignIn() {
     <div className="flex min-h-[100dvh] items-center justify-center px-4 py-8">
       <form onSubmit={submit} noValidate className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:rounded-xl sm:p-8">
         <LogoRow className="mx-auto mb-1 h-7 w-40 text-[#4a3428]" />
-        <p className="mb-7 text-center text-[13px] text-stone-500 sm:mb-8">Admin</p>
+        <p className="mb-7 text-center text-[13px] text-stone-500 sm:mb-8">{a('Admin')}</p>
         <div className="flex flex-col gap-4">
-          <Field label="Username" htmlFor="admin-user">
+          <Field label={a('Username')} htmlFor="admin-user">
             <Input id="admin-user" autoComplete="username" autoFocus value={username} onChange={(event) => setUsername(event.target.value)} />
           </Field>
-          <Field label="Password" htmlFor="admin-pass">
+          <Field label={a('Password')} htmlFor="admin-pass">
             <Input id="admin-pass" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
           </Field>
           {error && (
@@ -100,8 +104,9 @@ function SignIn() {
             </p>
           )}
           <Button type="submit" variant="primary" loading={busy} className="mt-2 w-full">
-            Sign in
+            {a('Sign in')}
           </Button>
+          <LangSwitch className="justify-center" />
         </div>
       </form>
     </div>
@@ -109,18 +114,19 @@ function SignIn() {
 }
 
 function NoAccess() {
+  const a = useT()
   const { user, logout } = useAuth()
   return (
     <div className="flex min-h-[100dvh] items-center justify-center px-4 py-8">
       <div className="max-w-sm rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm sm:rounded-xl sm:p-8">
-        <p className="font-medium">No admin access</p>
-        <p className="mt-2 text-sm text-stone-500">{user?.fullName} is signed in as a customer. Sign in with a shop admin account to manage the shop.</p>
+        <p className="font-medium">{a('No admin access')}</p>
+        <p className="mt-2 text-sm text-stone-500">{a('{name} is signed in as a customer. Sign in with a shop admin account to manage the shop.', { name: user?.fullName ?? '' })}</p>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
           <Link to="/" className="inline-flex h-11 items-center justify-center rounded-md border border-stone-300 px-4 text-sm hover:bg-stone-50 sm:h-10">
-            Back to the shop
+            {a('Back to the shop')}
           </Link>
           <Button variant="primary" onClick={() => void logout()}>
-            Switch account
+            {a('Switch account')}
           </Button>
         </div>
       </div>
@@ -128,13 +134,13 @@ function NoAccess() {
   )
 }
 
-const MOBILE_TABS: Array<{ to: string; label: string; icon: IconName; match: (path: string) => boolean }> = [
+const MOBILE_TABS: Array<{ to: string; label: AdminKey; icon: IconName; match: (path: string) => boolean }> = [
   { to: '/admin', label: 'Overview', icon: 'dashboard', match: (path) => path === '/admin' },
   { to: '/admin/orders', label: 'Orders', icon: 'receipt', match: (path) => path.startsWith('/admin/orders') },
   { to: '/admin/products', label: 'Products', icon: 'bottle', match: (path) => path.startsWith('/admin/products') },
 ]
 
-function mobileSectionTitle(pathname: string) {
+function mobileSectionTitle(pathname: string): AdminKey {
   const path = pathname.replace(/\/+$/, '') || '/admin'
   if (path === '/admin') return 'Overview'
   if (path.startsWith('/admin/orders')) return 'Orders'
@@ -149,6 +155,7 @@ function mobileSectionTitle(pathname: string) {
 }
 
 function Shell({ isSuper }: { isSuper: boolean }) {
+  const a = useT()
   const { pathname } = useRouter()
   const { user, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -200,25 +207,25 @@ function Shell({ isSuper }: { isSuper: boolean }) {
     .join('')
 
   const sidebar = (
-    <nav aria-label="Admin" className="flex h-full flex-col">
+    <nav aria-label={a('Admin')} className="flex h-full flex-col">
       <div className="flex h-14 items-center gap-2 border-b border-stone-200 px-5">
         <LogoRow className="h-5 w-28 text-[#4a3428]" />
-        <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-600">Admin</span>
+        <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-600">{a('Admin')}</span>
       </div>
       <div className="flex-1 overflow-y-auto px-3 py-4">
         {NAV.map((group) => {
           const items = group.items.filter((item) => isSuper || !item.superOnly)
           if (items.length === 0) return null
           return (
-            <div key={group.group} className="mb-5">
-              <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-stone-400">{group.group}</p>
+            <div key={a(group.group)} className="mb-5">
+              <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-stone-400">{a(group.group)}</p>
               {items.map((item) => {
                 const active = item.match(normalized)
                 const badge = item.to === '/admin/orders' && pendingOrders > 0 ? (pendingOrders >= 100 ? '99+' : String(pendingOrders)) : null
                 return (
                   <Link key={item.to} to={item.to} aria-current={active ? 'page' : undefined} className={cx('mb-0.5 flex h-9 items-center gap-3 rounded-md px-2 text-[14px]', active ? 'bg-stone-100 font-medium text-stone-900' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900')}>
                     <Icon name={item.icon} size={18} className={active ? 'text-brand-600' : ''} />
-                    <span className="flex-1 truncate">{item.label}</span>
+                    <span className="flex-1 truncate">{a(item.label)}</span>
                     {badge && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">{badge}</span>}
                   </Link>
                 )
@@ -228,16 +235,17 @@ function Shell({ isSuper }: { isSuper: boolean }) {
         })}
       </div>
       <div className="border-t border-stone-200 p-3">
+        <LangSwitch className="mb-1 px-1" />
         <a href="/" target="_blank" rel="noopener noreferrer" className="mb-1 flex h-9 items-center gap-3 rounded-md px-2 text-stone-600 hover:bg-stone-50 hover:text-stone-900">
           <Icon name="external" size={18} />
-          View shop
+          {a('View shop')}
         </a>
         <div className="flex items-center justify-between gap-2 px-2 pt-2">
           <div className="min-w-0">
             <p className="truncate text-[13px] font-medium">{user?.fullName}</p>
-            <p className="text-xs text-stone-500">{user?.role === 'SUPER_ADMIN' ? 'Super admin' : 'Shop admin'}</p>
+            <p className="text-xs text-stone-500">{user?.role === 'SUPER_ADMIN' ? a('Super admin') : a('Shop admin')}</p>
           </div>
-          <button onClick={() => void logout()} title="Sign out" aria-label="Sign out" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900">
+          <button onClick={() => void logout()} title={a('Sign out')} aria-label={a('Sign out')} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900">
             <Icon name="logout" size={18} />
           </button>
         </div>
@@ -254,26 +262,26 @@ function Shell({ isSuper }: { isSuper: boolean }) {
         {isProductDetail ? (
           <Link to="/admin/products" className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-stone-700 active:bg-stone-100">
             <Icon name="left" size={18} />
-            <span>{mobileSectionTitle(normalized)}</span>
+            <span>{a(mobileSectionTitle(normalized))}</span>
           </Link>
         ) : (
           <div className="flex min-w-0 items-center gap-2.5 pl-1">
-            <Link to="/admin" aria-label="Gladius Admin">
+            <Link to="/admin" aria-label={a('Gladius Admin')}>
               <LogoRow className="h-5 w-24 text-[#4a3428]" />
             </Link>
             <span className="h-4 w-px bg-stone-200" aria-hidden="true" />
-            <span className="truncate text-sm font-medium text-stone-700">{mobileSectionTitle(normalized)}</span>
+            <span className="truncate text-sm font-medium text-stone-700">{a(mobileSectionTitle(normalized))}</span>
           </div>
         )}
         <a
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="View shop"
+          aria-label={a('View shop')}
           className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-stone-600 active:bg-stone-100"
         >
           <Icon name="external" size={16} />
-          <span>Shop</span>
+          <span>{a('Shop')}</span>
         </a>
       </header>
 
@@ -283,7 +291,7 @@ function Shell({ isSuper }: { isSuper: boolean }) {
 
       {/* Mobile app bottom tab bar */}
       <nav
-        aria-label="Primary navigation"
+        aria-label={a('Primary navigation')}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <div className="grid h-16 grid-cols-4">
@@ -305,7 +313,7 @@ function Shell({ isSuper }: { isSuper: boolean }) {
                     </span>
                   )}
                 </span>
-                <span>{tab.label}</span>
+                <span>{a(tab.label)}</span>
               </Link>
             )
           })}
@@ -318,7 +326,7 @@ function Shell({ isSuper }: { isSuper: boolean }) {
             <span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition-colors', (menuOpen || moreActive) && 'bg-brand-50')}>
               <Icon name={isSuper ? 'menu' : 'user'} size={20} />
             </span>
-            <span>{isSuper ? 'More' : 'Account'}</span>
+            <span>{isSuper ? a('More') : a('Account')}</span>
           </button>
         </div>
       </nav>
@@ -326,11 +334,11 @@ function Shell({ isSuper }: { isSuper: boolean }) {
       {/* Mobile "More" bottom sheet */}
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex items-end lg:hidden">
-          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-stone-900/40 backdrop-blur-[1px]" onClick={() => setMenuOpen(false)} />
+          <button type="button" aria-label={a('Close menu')} className="absolute inset-0 bg-stone-900/40 backdrop-blur-[1px]" onClick={() => setMenuOpen(false)} />
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Menu"
+            aria-label={a('Menu')}
             className="animate-sheet-up relative flex max-h-[85dvh] w-full flex-col rounded-t-2xl bg-white pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
           >
             <div className="flex justify-center pb-1 pt-2.5">
@@ -341,17 +349,17 @@ function Shell({ isSuper }: { isSuper: boolean }) {
                 <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">{initials}</span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-stone-900">{user?.fullName}</p>
-                  <p className="text-xs text-stone-500">{user?.role === 'SUPER_ADMIN' ? 'Super admin' : 'Shop admin'}</p>
+                  <p className="text-xs text-stone-500">{user?.role === 'SUPER_ADMIN' ? a('Super admin') : a('Shop admin')}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-500 active:bg-stone-100">
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label={a('Close menu')} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-stone-500 active:bg-stone-100">
                 <Icon name="close" size={18} />
               </button>
             </div>
             <div className="overflow-y-auto overscroll-contain px-4 py-3">
               {moreGroups.map((group) => (
-                <div key={group.group} className="mb-4">
-                  <p className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-stone-400">{group.group}</p>
+                <div key={a(group.group)} className="mb-4">
+                  <p className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-wider text-stone-400">{a(group.group)}</p>
                   <div className="overflow-hidden rounded-xl border border-stone-200/80 divide-y divide-stone-100 bg-white">
                     {group.items.map((item) => {
                       const active = item.match(normalized)
@@ -364,7 +372,7 @@ function Shell({ isSuper }: { isSuper: boolean }) {
                         >
                           <span className="flex items-center gap-3">
                             <Icon name={item.icon} size={19} className={active ? 'text-brand-600' : 'text-stone-500'} />
-                            {item.label}
+                            {a(item.label)}
                           </span>
                           <Icon name="right" size={16} className="text-stone-400" />
                         </Link>
@@ -373,17 +381,21 @@ function Shell({ isSuper }: { isSuper: boolean }) {
                   </div>
                 </div>
               ))}
+              <div className="mb-3 flex items-center justify-between rounded-xl border border-stone-200/80 bg-white px-4 py-1.5">
+                <span className="text-[15px] text-stone-800">{a('Language')}</span>
+                <LangSwitch />
+              </div>
               <div className="overflow-hidden rounded-xl border border-stone-200/80 divide-y divide-stone-100 bg-white">
                 <a href="/" target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-3 text-[15px] text-stone-800 active:bg-stone-50">
                   <span className="flex items-center gap-3">
                     <Icon name="external" size={19} className="text-stone-500" />
-                    View storefront
+                    {a('View storefront')}
                   </span>
                   <Icon name="right" size={16} className="text-stone-400" />
                 </a>
                 <button type="button" onClick={() => void logout()} className="flex min-h-[48px] w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-medium text-red-700 active:bg-red-50">
                   <Icon name="logout" size={19} />
-                  Sign out
+                  {a('Sign out')}
                 </button>
               </div>
             </div>
@@ -395,6 +407,7 @@ function Shell({ isSuper }: { isSuper: boolean }) {
 }
 
 function AdminRoute({ pathname, isSuper }: { pathname: string; isSuper: boolean }) {
+  const a = useT()
   const path = pathname.replace(/\/+$/, '') || '/admin'
   if (path === '/admin') return <DashboardPage />
   if (path === '/admin/orders') return <OrdersPage />
@@ -410,9 +423,9 @@ function AdminRoute({ pathname, isSuper }: { pathname: string; isSuper: boolean 
   }
   return (
     <div className="py-20 text-center">
-      <p className="font-medium">Page not found</p>
+      <p className="font-medium">{a('Page not found')}</p>
       <Link to="/admin" className="mt-2 inline-block text-sm text-brand-700 underline">
-        Back to overview
+        {a('Back to overview')}
       </Link>
     </div>
   )

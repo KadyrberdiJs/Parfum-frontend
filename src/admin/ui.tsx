@@ -12,8 +12,10 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { getMessages } from '../i18n'
 import { api, ApiError } from '../lib/api'
 import { Icon, type IconName } from '../components/Icon'
+import { useT } from './i18n'
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ')
 
@@ -89,13 +91,14 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 
 // A switch; without a visible label it is announced as "Visible on the website".
 export function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (value: boolean) => void; label: string; description?: string }) {
+  const a = useT()
   return (
-    <label className="flex cursor-pointer items-start gap-3" title={label ? undefined : checked ? 'Visible — click to hide' : 'Hidden — click to show'}>
+    <label className="flex cursor-pointer items-start gap-3" title={label ? undefined : checked ? a('Visible — click to hide') : a('Hidden — click to show')}>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label={label ? undefined : 'Visible on the website'}
+        aria-label={label ? undefined : a('Visible on the website')}
         onClick={() => onChange(!checked)}
         className={cx('relative mt-0.5 inline-flex h-6 w-11 flex-none rounded-full transition-colors sm:h-5 sm:w-9', checked ? 'bg-brand-600' : 'bg-stone-300')}
       >
@@ -108,6 +111,70 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
         </span>
       )}
     </label>
+  )
+}
+
+// ───────────── Text in three languages
+
+// English is the main text; Turkmen and Russian are optional and fall back to English on the website.
+export type Trio = { en: string; tk: string; ru: string }
+export const EMPTY_TRIO: Trio = { en: '', tk: '', ru: '' }
+const LANGS: Array<{ code: keyof Trio; label: string }> = [
+  { code: 'en', label: 'EN' },
+  { code: 'tk', label: 'TM' },
+  { code: 'ru', label: 'RU' },
+]
+
+/** Reads field, fieldTk and fieldRu of an API object into a Trio. */
+export function trio(source: object | null | undefined, field: string): Trio {
+  const values = (source ?? {}) as Record<string, unknown>
+  const read = (key: string) => (typeof values[key] === 'string' ? (values[key] as string) : '')
+  return { en: read(field), tk: read(`${field}Tk`), ru: read(`${field}Ru`) }
+}
+
+/** The request body for a Trio: { field, fieldTk, fieldRu }; empty translations are cleared with null. */
+export function trioBody(field: string, value: Trio, emptyEnglish: string | null | undefined = null) {
+  return { [field]: value.en.trim() || emptyEnglish, [`${field}Tk`]: value.tk.trim() || null, [`${field}Ru`]: value.ru.trim() || null }
+}
+
+export const sameTrio = (a: Trio, b: Trio) => a.en === b.en && a.tk === b.tk && a.ru === b.ru
+
+export function TranslatedField({ label, id, value, onChange, multiline, rows = 3, maxLength, placeholder, hint, error, className }: { label: string; id: string; value: Trio; onChange: (value: Trio) => void; multiline?: boolean; rows?: number; maxLength?: number; placeholder?: string; hint?: ReactNode; error?: string; className?: string }) {
+  const a = useT()
+  // English is required, so the field opens on it; TM and RU are filled in from the tabs.
+  const [lang, setLang] = useState<keyof Trio>('en')
+  const text = value[lang]
+  const set = (next: string) => onChange({ ...value, [lang]: next })
+  const fallback = lang === 'en' ? placeholder : value.en ? a('Empty: “{text}” (English) is shown', { text: value.en.length > 40 ? `${value.en.slice(0, 40)}…` : value.en }) : a('Empty: the English text is shown')
+  return (
+    <div className={cx('flex flex-col gap-1.5', className)}>
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-[13px] font-medium text-stone-700">
+          {label}
+        </label>
+        <div className="flex rounded-md bg-stone-100 p-0.5" role="tablist" aria-label={a('Language of this text')}>
+          {LANGS.map((option) => (
+            <button
+              key={option.code}
+              type="button"
+              role="tab"
+              aria-selected={lang === option.code}
+              onClick={() => setLang(option.code)}
+              className={cx('relative h-7 min-w-9 rounded px-2 text-[11px] font-semibold tracking-wide sm:h-6', lang === option.code ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800')}
+            >
+              {option.label}
+              <span aria-hidden="true" className={cx('absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full', value[option.code].trim() ? 'bg-emerald-500' : option.code === 'en' ? 'bg-transparent' : 'bg-stone-300')} />
+            </button>
+          ))}
+        </div>
+      </div>
+      {multiline ? (
+        <Textarea id={id} rows={rows} maxLength={maxLength} lang={lang} placeholder={fallback} value={text} onChange={(event) => set(event.target.value)} />
+      ) : (
+        <Input id={id} maxLength={maxLength} lang={lang} placeholder={fallback} value={text} onChange={(event) => set(event.target.value)} />
+      )}
+      {error ? <p className="text-xs text-red-700">{error}</p> : hint ? <p className="text-xs text-stone-500">{hint}</p> : null}
+    </div>
   )
 }
 
@@ -160,11 +227,12 @@ export function Spinner({ small }: { small?: boolean }) {
   return <span aria-hidden="true" className={cx('inline-block animate-spin rounded-full border-2 border-current border-t-transparent', small ? 'h-3.5 w-3.5' : 'h-5 w-5')} />
 }
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const a = useT()
   return (
     <div className="flex items-center gap-3 py-16 text-sm text-stone-500 justify-center" role="status">
       <Spinner />
-      {label}
+      {label ?? a('Loading…')}
     </div>
   )
 }
@@ -180,12 +248,13 @@ export function EmptyState({ title, description, action }: { title: string; desc
 }
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const a = useT()
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:rounded-md">
       <span>{message}</span>
       {onRetry && (
         <Button size="sm" onClick={onRetry}>
-          Try again
+          {a('Try again')}
         </Button>
       )}
     </div>
@@ -195,6 +264,7 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 // ───────────── Modal (bottom sheet on mobile, dialog on desktop)
 
 export function Modal({ open, title, description, onClose, children, footer, wide }: { open: boolean; title: string; description?: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const a = useT()
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
@@ -208,7 +278,7 @@ export function Modal({ open, title, description, onClose, children, footer, wid
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-      <button aria-label="Close" className="absolute inset-0 bg-stone-900/45 backdrop-blur-[1px]" onClick={onClose} />
+      <button aria-label={a('Close')} className="absolute inset-0 bg-stone-900/45 backdrop-blur-[1px]" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
@@ -226,7 +296,7 @@ export function Modal({ open, title, description, onClose, children, footer, wid
             <h2 className="text-base font-semibold text-stone-900">{title}</h2>
             {description && <p className="mt-0.5 text-[13px] text-stone-500">{description}</p>}
           </div>
-          <IconButton label="Close" icon="close" onClick={onClose} className="-mr-1 -mt-1 flex-none" />
+          <IconButton label={a('Close')} icon="close" onClick={onClose} className="-mr-1 -mt-1 flex-none" />
         </header>
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5">{children}</div>
         {footer && (
@@ -250,6 +320,7 @@ const UiContext = createContext<{
 } | null>(null)
 
 export function AdminUiProvider({ children }: { children: ReactNode }) {
+  const a = useT()
   const [toasts, setToasts] = useState<Toast[]>([])
   const [pending, setPending] = useState<(ConfirmOptions & { resolve: (value: boolean) => void }) | null>(null)
   const nextId = useRef(1)
@@ -285,9 +356,9 @@ export function AdminUiProvider({ children }: { children: ReactNode }) {
         onClose={() => settle(false)}
         footer={
           <>
-            <Button onClick={() => settle(false)}>Cancel</Button>
+            <Button onClick={() => settle(false)}>{a('Cancel')}</Button>
             <Button variant={pending?.danger ? 'danger' : 'primary'} onClick={() => settle(true)} autoFocus>
-              {pending?.confirmLabel ?? 'Confirm'}
+              {pending?.confirmLabel ?? a('Confirm')}
             </Button>
           </>
         }
@@ -304,8 +375,9 @@ export function useUi() {
   return value
 }
 
+// API messages arrive already translated (the request carries the chosen language).
 export function errorText(error: unknown) {
-  return error instanceof ApiError || error instanceof Error ? error.message : 'Something went wrong.'
+  return error instanceof ApiError || error instanceof Error ? error.message : getMessages().errors.generic
 }
 
 // ───────────── Data
@@ -339,6 +411,7 @@ export function useApi<T>(path: string | null) {
 // ───────────── Image picker
 
 export function ImagePicker({ url, label, onUpload, onRemove, aspect = 'aspect-[4/5]', hint }: { url: string | null | undefined; label: string; onUpload: (file: File) => Promise<void>; onRemove?: () => Promise<void>; aspect?: string; hint?: string }) {
+  const a = useT()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -356,8 +429,8 @@ export function ImagePicker({ url, label, onUpload, onRemove, aspect = 'aspect-[
   }
   const take = (file: File | undefined) => {
     if (!file) return
-    if (!file.type.startsWith('image/')) return toast('Choose a JPEG, PNG, WebP or AVIF image.', 'error')
-    if (file.size > 10 * 1024 * 1024) return toast('Images can be at most 10 MB.', 'error')
+    if (!file.type.startsWith('image/')) return toast(a('Choose a JPEG, PNG, WebP or AVIF image.'), 'error')
+    if (file.size > 10 * 1024 * 1024) return toast(a('Images can be at most 10 MB.'), 'error')
     void run(() => onUpload(file))
   }
 
@@ -382,7 +455,7 @@ export function ImagePicker({ url, label, onUpload, onRemove, aspect = 'aspect-[
         ) : (
           <button type="button" onClick={() => input.current?.click()} className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center text-xs text-stone-500 hover:bg-stone-100">
             <Icon name="plus" size={18} />
-            <span>Drop an image or click to upload</span>
+            <span>{a('Drop an image or click to upload')}</span>
           </button>
         )}
         {busy && (
@@ -393,11 +466,11 @@ export function ImagePicker({ url, label, onUpload, onRemove, aspect = 'aspect-[
       </div>
       <div className="flex items-center gap-2">
         <Button type="button" size="sm" onClick={() => input.current?.click()} disabled={busy}>
-          {url ? 'Replace' : 'Upload'}
+          {url ? a('Replace') : a('Upload')}
         </Button>
         {url && onRemove && (
           <Button type="button" size="sm" variant="ghost" onClick={() => void run(onRemove)} disabled={busy}>
-            Remove
+            {a('Remove')}
           </Button>
         )}
       </div>

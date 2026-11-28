@@ -5,9 +5,12 @@ import { useAuth } from '../../state/auth'
 import { dateTime, LOW_STOCK_ML, ORDER_STATUS, tmt } from '../format'
 import { OrderModal } from '../OrderModal'
 import type { AdminOrder, AdminProduct, StockMovement } from '../types'
+import type { AdminKey } from '../i18n'
 import { Badge, Button, Card, EmptyState, errorText, ErrorNote, Field, Input, Loading, Modal, PageHeader, useApi, useUi } from '../ui'
+import { useT } from '../i18n'
 
 export function DashboardPage() {
+  const a = useT()
   const { user } = useAuth()
   const { toast } = useUi()
   const orders = useApi<AdminOrder[]>('/orders/manage?limit=100')
@@ -15,14 +18,14 @@ export function DashboardPage() {
   const [openOrder, setOpenOrder] = useState<AdminOrder | null>(null)
   const [refillTarget, setRefillTarget] = useState<AdminProduct | null>(null)
   const [refillMl, setRefillMl] = useState('100')
-  const [refillNote, setRefillNote] = useState('New bottle arrived')
+  const [refillNote, setRefillNote] = useState('')
   const [refilling, setRefilling] = useState(false)
 
   const submitRefill = async () => {
     if (!refillTarget) return
     const ml = Number(refillMl)
-    if (!Number.isInteger(ml) || ml <= 0) return toast('Enter whole millilitres.', 'error')
-    if (!refillNote.trim()) return toast('Add a short note.', 'error')
+    if (!Number.isInteger(ml) || ml <= 0) return toast(a('Enter whole millilitres.'), 'error')
+    if (!refillNote.trim()) return toast(a('Add a short note.'), 'error')
     setRefilling(true)
     try {
       const movement = await api<StockMovement>(`/products/${refillTarget.id}/stock-movements`, {
@@ -53,15 +56,15 @@ export function DashboardPage() {
   const recent = orders.data.slice(0, 6)
 
   const stats = [
-    { label: 'Orders to confirm', value: String(pending.length), hint: pending.length ? 'Call these customers' : 'All caught up', to: '/admin/orders?status=PENDING' },
-    { label: 'Sales this month', value: tmt(revenue), hint: `${thisMonth.length} orders, excluding cancelled`, to: '/admin/orders' },
-    { label: 'Fragrances on sale', value: String(active.length), hint: `${products.data.length - active.length} hidden`, to: '/admin/products' },
-    { label: 'Running low', value: String(lowStock.length), hint: `Under ${LOW_STOCK_ML} ml left`, to: '/admin/products?stock=low' },
+    { label: a('Orders to confirm'), value: String(pending.length), hint: pending.length ? a('Call these customers') : a('All caught up'), to: '/admin/orders?status=PENDING' },
+    { label: a('Sales this month'), value: tmt(revenue), hint: a('{n} {n|order|orders}, excluding cancelled', { n: thisMonth.length }), to: '/admin/orders' },
+    { label: a('Fragrances on sale'), value: String(active.length), hint: a('{n} hidden', { n: products.data.length - active.length }), to: '/admin/products' },
+    { label: a('Running low'), value: String(lowStock.length), hint: a('Under {ml} ml left', { ml: LOW_STOCK_ML }), to: '/admin/products?stock=low' },
   ]
 
   return (
     <>
-      <PageHeader title={`Good ${greeting()}, ${user?.fullName.split(' ')[0] ?? ''}`} description="What needs your attention in the shop today." />
+      <PageHeader title={a(greeting(), { name: user?.fullName.split(' ')[0] ?? '' })} description={a('What needs your attention in the shop today.')} />
       <div className="mb-5 grid grid-cols-2 gap-2.5 sm:mb-6 sm:gap-3 lg:grid-cols-4">
         {stats.map((stat) => (
           <Link key={stat.label} to={stat.to} className="rounded-xl border border-stone-200/90 bg-white p-3.5 transition-colors hover:border-stone-300 active:bg-stone-50 sm:rounded-lg sm:p-4">
@@ -72,9 +75,9 @@ export function DashboardPage() {
         ))}
       </div>
       <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
-        <Card title="Latest orders" className="lg:col-span-2" padded={false} actions={<Link to="/admin/orders" className="text-[13px] font-medium text-brand-700 hover:underline">View all</Link>}>
+        <Card title={a('Latest orders')} className="lg:col-span-2" padded={false} actions={<Link to="/admin/orders" className="text-[13px] font-medium text-brand-700 hover:underline">{a('View all')}</Link>}>
           {recent.length === 0 ? (
-            <EmptyState title="No orders yet" description="New orders from the website appear here." />
+            <EmptyState title={a('No orders yet')} description={a('New orders from the website appear here.')} />
           ) : (
             <ul className="divide-y divide-stone-100">
               {recent.map((order) => (
@@ -89,8 +92,8 @@ export function DashboardPage() {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium text-stone-900">{order.fullName}</span>
                           <span className="hidden text-xs text-stone-500 sm:block">
-                            {dateTime(order.createdAt)} · {order.items.length} item{order.items.length === 1 ? '' : 's'}
-                            {order.giftPackageName ? ' · Gift' : ''}
+                            {dateTime(order.createdAt)} · {a('{n} {n|item|items}', { n: order.items.length })}
+                            {order.giftPackageName ? ` · ${a('Gift')}` : ''}
                           </span>
                         </span>
                       </span>
@@ -98,10 +101,10 @@ export function DashboardPage() {
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:contents">
                       <span className="truncate text-xs text-stone-500 sm:hidden">
-                        {dateTime(order.createdAt)} · {order.items.length} item{order.items.length === 1 ? '' : 's'}
-                        {order.giftPackageName ? ' · Gift' : ''}
+                        {dateTime(order.createdAt)} · {a('{n} {n|item|items}', { n: order.items.length })}
+                        {order.giftPackageName ? ` · ${a('Gift')}` : ''}
                       </span>
-                      <Badge tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Badge>
+                      <Badge tone={ORDER_STATUS[order.status].tone}>{a(ORDER_STATUS[order.status].label)}</Badge>
                     </div>
                   </button>
                 </li>
@@ -109,9 +112,9 @@ export function DashboardPage() {
             </ul>
           )}
         </Card>
-        <Card title="Running low" description="Refill these before they sell out." padded={false}>
+        <Card title={a('Running low')} description={a('Refill these before they sell out.')} padded={false}>
           {lowStock.length === 0 ? (
-            <EmptyState title="Stock looks healthy" />
+            <EmptyState title={a('Stock looks healthy')} />
           ) : (
             <ul className="divide-y divide-stone-100">
               {lowStock.slice(0, 8).map((product) => (
@@ -127,11 +130,11 @@ export function DashboardPage() {
                     variant="ghost"
                     onClick={() => {
                       setRefillMl('100')
-                      setRefillNote('New bottle arrived')
+                      setRefillNote(a('New bottle arrived'))
                       setRefillTarget(product)
                     }}
                   >
-                    + Refill
+                    {a('+ Refill')}
                   </Button>
                 </li>
               ))}
@@ -149,20 +152,20 @@ export function DashboardPage() {
       />
       <Modal
         open={!!refillTarget}
-        title={refillTarget ? `Refill ${refillTarget.name}` : ''}
-        description={refillTarget ? `Current stock: ${refillTarget.stockMl} ml` : undefined}
+        title={refillTarget ? a('Refill {name}', { name: refillTarget.name }) : ''}
+        description={refillTarget ? a('Current stock: {ml} ml', { ml: refillTarget.stockMl }) : undefined}
         onClose={() => setRefillTarget(null)}
         footer={
           <>
-            <Button onClick={() => setRefillTarget(null)}>Cancel</Button>
+            <Button onClick={() => setRefillTarget(null)}>{a('Cancel')}</Button>
             <Button variant="primary" loading={refilling} onClick={() => void submitRefill()}>
-              Add stock
+              {a('Add stock')}
             </Button>
           </>
         }
       >
         <div className="flex flex-col gap-4">
-          <Field label="Millilitres to add" htmlFor="dash-refill-ml">
+          <Field label={a('Millilitres to add')} htmlFor="dash-refill-ml">
             <Input id="dash-refill-ml" type="number" min="1" step="1" inputMode="numeric" value={refillMl} onChange={(event) => setRefillMl(event.target.value)} />
           </Field>
           <div className="flex flex-wrap gap-2">
@@ -172,7 +175,7 @@ export function DashboardPage() {
               </Button>
             ))}
           </div>
-          <Field label="Note" htmlFor="dash-refill-note">
+          <Field label={a('Note')} htmlFor="dash-refill-note">
             <Input id="dash-refill-note" maxLength={500} value={refillNote} onChange={(event) => setRefillNote(event.target.value)} />
           </Field>
         </div>
@@ -181,7 +184,7 @@ export function DashboardPage() {
   )
 }
 
-function greeting() {
+function greeting(): AdminKey {
   const hour = new Date().getHours()
-  return hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
+  return hour < 12 ? 'Good morning, {name}' : hour < 18 ? 'Good afternoon, {name}' : 'Good evening, {name}'
 }

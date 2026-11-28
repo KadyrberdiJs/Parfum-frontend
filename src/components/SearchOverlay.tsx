@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
+import { useI18n } from '../i18n'
 import { priceLabel } from '../lib/format'
 import { Link, useRouter } from '../lib/router'
 import type { Product } from '../lib/types'
@@ -31,6 +32,8 @@ function saveRecent(term: string) {
 
 export function SearchOverlay({ onClose }: { onClose: () => void }) {
   const { navigate } = useRouter()
+  const { t } = useI18n()
+  const s = t.search
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Product[] | null>(null)
   const [searching, setSearching] = useState(false)
@@ -89,8 +92,8 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <button className="scrim" aria-label="Close search" onClick={onClose} />
-      <div className="search-panel" role="dialog" aria-modal="true" aria-label="Search">
+      <button className="scrim" aria-label={s.close} onClick={onClose} />
+      <div className="search-panel" role="dialog" aria-modal="true" aria-label={s.dialog}>
         <form
           className="search-inner"
           onSubmit={(event) => {
@@ -101,15 +104,15 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
           <div className="search-field">
             <Icon name="search" />
             <label htmlFor="site-search" className="sr-only">
-              Search fragrances
+              {s.label}
             </label>
-            <input id="site-search" type="search" autoFocus placeholder="Search a fragrance or a house" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input id="site-search" type="search" autoFocus placeholder={s.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
             {query && (
               <button type="button" className="ulink small" onClick={() => setQuery('')}>
-                Clear
+                {s.clear}
               </button>
             )}
-            <button type="button" className="icon-btn" aria-label="Close search" onClick={onClose}>
+            <button type="button" className="icon-btn" aria-label={s.close} onClick={onClose}>
               <Icon name="close" />
             </button>
           </div>
@@ -118,7 +121,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
               {recent.length > 0 && (
                 <div className="search-popular">
                   <div className="row-between">
-                    <span className="muted small">Recent searches</span>
+                    <span className="muted small">{s.recent}</span>
                     <button
                       type="button"
                       className="ulink tiny"
@@ -127,7 +130,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                         setRecent([])
                       }}
                     >
-                      Clear
+                      {s.clear}
                     </button>
                   </div>
                   <div className="chips">
@@ -141,7 +144,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
               )}
               {popular.length > 0 && (
                 <div className="search-popular">
-                  <span className="muted small">Most requested</span>
+                  <span className="muted small">{s.popular}</span>
                   <div className="chips">
                     {popular.map((product) => (
                       <Link key={product.id} to={`/products/${product.slug}`} className="chip on" onClick={onClose}>
@@ -153,7 +156,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
               )}
             </>
           )}
-          {searching && <p className="muted small mt-s">Searching…</p>}
+          {searching && <p className="muted small mt-s">{s.searching}</p>}
           {results && !searching && (
             <div className="search-results">
               {results.map((product) => (
@@ -171,15 +174,15 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                     <span>{product.name}</span>
                     <span className="acc small">{product.brand}</span>
                   </span>
-                  <span className="muted small">{priceLabel(product)}</span>
+                  <span className="muted small">{priceLabel(product, t)}</span>
                 </Link>
               ))}
               {results.length > 0 && (
                 <button type="button" className="dlink mt-s" onClick={() => submitQuery(query)}>
-                  – View all results for “{query.trim()}” –
+                  – {s.viewAll(query.trim())} –
                 </button>
               )}
-              {results.length === 0 && <p className="muted">No fragrance found for “{query.trim()}”. Ask us on Instagram — we may be able to source it.</p>}
+              {results.length === 0 && <p className="muted">{s.none(query.trim())}</p>}
             </div>
           )}
         </form>

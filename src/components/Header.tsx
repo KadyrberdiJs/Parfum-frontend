@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { LangSwitch, useI18n } from '../i18n'
 import { Link, useRouter } from '../lib/router'
 import { useAuth } from '../state/auth'
 import { useCart } from '../state/cart'
@@ -10,7 +11,8 @@ import { buildNav, type NavItem } from './navigation'
 
 function useNav() {
   const { categories, collections } = useSite()
-  return useMemo(() => buildNav(categories, collections), [categories, collections])
+  const { t, tr } = useI18n()
+  return useMemo(() => buildNav(categories, collections, t, tr), [categories, collections, t, tr])
 }
 
 function isActive(item: NavItem, pathname: string, search: string) {
@@ -23,23 +25,24 @@ export function Header({ onSearch, onMenu }: { onSearch: () => void; onMenu: () 
   const { count, open } = useCart()
   const saved = useSaved()
   const nav = useNav()
+  const { t } = useI18n()
 
   return (
     <>
       <header className="logo-row">
         <div className="lr-left">
-          <button className="icon-btn mob" aria-label="Open menu" onClick={onMenu}>
+          <button className="icon-btn mob" aria-label={t.nav.openMenu} onClick={onMenu}>
             <Icon name="menu" size={24} />
           </button>
         </div>
-        <Link to="/" className="logo-link" aria-label="Gladius — home">
+        <Link to="/" className="logo-link" aria-label={t.nav.homeLink}>
           <LogoRow className="logo-box" />
         </Link>
         <div className="lr-right">
-          <button className="icon-btn mob" aria-label="Search" onClick={onSearch}>
+          <button className="icon-btn mob" aria-label={t.nav.search} onClick={onSearch}>
             <Icon name="search" />
           </button>
-          <button className="icon-btn mob" aria-label={`Shopping bag, ${count} items`} onClick={open}>
+          <button className="icon-btn mob" aria-label={t.nav.bag(count)} onClick={open}>
             <Icon name="bag" />
             {count > 0 && <span className="badge">{count}</span>}
           </button>
@@ -50,10 +53,10 @@ export function Header({ onSearch, onMenu }: { onSearch: () => void; onMenu: () 
           <div>
             <button className="search-link" onClick={onSearch}>
               <Icon name="search" size={18} />
-              Search
+              {t.nav.search}
             </button>
           </div>
-          <nav className="nav" aria-label="Main">
+          <nav className="nav" aria-label={t.nav.main}>
             {nav.map((item) => {
               const active = isActive(item, pathname, search)
               return (
@@ -64,14 +67,15 @@ export function Header({ onSearch, onMenu }: { onSearch: () => void; onMenu: () 
             })}
           </nav>
           <div className="nav-icons">
-            <Link to="/account" className="icon-btn" aria-label={user ? 'My account' : 'Sign in'}>
+            <LangSwitch className="nav-lang" />
+            <Link to="/account" className="icon-btn" aria-label={user ? t.nav.myAccount : t.nav.signIn}>
               <Icon name="user" />
             </Link>
-            <Link to="/shop?saved=1" className="icon-btn" aria-label={`Saved fragrances, ${saved.ids.length}`}>
+            <Link to="/shop?saved=1" className="icon-btn" aria-label={t.nav.savedAria(saved.ids.length)}>
               <Icon name="bookmark" />
               {saved.ids.length > 0 && <span className="badge">{saved.ids.length}</span>}
             </Link>
-            <button className="icon-btn" aria-label={`Shopping bag, ${count} items`} onClick={open}>
+            <button className="icon-btn" aria-label={t.nav.bag(count)} onClick={open}>
               <Icon name="bag" />
               {count > 0 && <span className="badge">{count}</span>}
             </button>
@@ -86,6 +90,7 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
   const nav = useNav()
   const { user } = useAuth()
   const saved = useSaved()
+  const { t } = useI18n()
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
@@ -95,15 +100,15 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <button className="scrim" aria-label="Close menu" onClick={onClose} />
-      <div className="menu" role="dialog" aria-modal="true" aria-label="Menu">
+      <button className="scrim" aria-label={t.nav.closeMenu} onClick={onClose} />
+      <div className="menu" role="dialog" aria-modal="true" aria-label={t.nav.menu}>
         <div className="menu-head">
           <LogoRow className="menu-logo" />
-          <button className="icon-btn" aria-label="Close menu" onClick={onClose}>
+          <button className="icon-btn" aria-label={t.nav.closeMenu} onClick={onClose}>
             <Icon name="close" />
           </button>
         </div>
-        <nav aria-label="Mobile" className="menu-body">
+        <nav aria-label={t.nav.mobile} className="menu-body">
           {nav.map((item) => (
             <Link key={item.to} to={item.to} className={`menu-link${item.highlight ? ' hl' : ''}`} onClick={onClose}>
               {item.label}
@@ -113,19 +118,20 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
           <div className="menu-extra">
             <Link to="/account" onClick={onClose}>
               <Icon name="user" />
-              {user ? 'My account' : 'Sign in'}
+              {user ? t.nav.myAccount : t.nav.signIn}
             </Link>
             <Link to="/shop?saved=1" onClick={onClose}>
               <Icon name="bookmark" />
-              Saved ({saved.ids.length})
+              {t.nav.saved(saved.ids.length)}
             </Link>
             <a href="https://www.instagram.com/gladius_fragrance/" target="_blank" rel="noopener noreferrer">
               <Icon name="instagram" />
-              Contact us
+              {t.common.contactUs}
             </a>
           </div>
+          <LangSwitch className="menu-lang" />
         </nav>
-        <p className="ttl menu-foot">Silent elegance, unforgettable presence.</p>
+        <p className="ttl menu-foot">{t.meta.quote}</p>
       </div>
     </>
   )

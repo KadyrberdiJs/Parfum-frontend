@@ -1,18 +1,20 @@
 import { HeroSection } from '../components/home/HeroSection'
 import { EditorialSection, FeaturedSection, GiftsSection, ProductTabsSection, ServicesSection, TilesSection } from '../components/home/Sections'
+import { useI18n } from '../i18n'
 import { useSite } from '../state/site'
 
 // The landing page is entirely driven by the API (/home): sections, their order, texts and images.
 export function HomePage() {
   const { home, homeError, reloadHome } = useSite()
+  const { t } = useI18n()
 
   if (homeError)
     return (
       <section className="ctn sec intro">
-        <h1 className="ttl sec-title">We’ll be right back</h1>
-        <p className="intro-p">The collection could not be loaded right now.</p>
+        <h1 className="ttl sec-title">{t.home.unavailableTitle}</h1>
+        <p className="intro-p">{t.home.unavailableBody}</p>
         <button type="button" className="btn-out mt-m" onClick={reloadHome}>
-          Try again
+          {t.common.tryAgain}
         </button>
       </section>
     )

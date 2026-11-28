@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Footer } from './components/Footer'
 import { Header, MobileMenu } from './components/Header'
 import { SearchOverlay } from './components/SearchOverlay'
+import { I18nProvider, useI18n } from './i18n'
 import { matchPath, RouterProvider, useRouter } from './lib/router'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -35,6 +36,7 @@ function Page() {
 function Layout() {
   const { pathname, search } = useRouter()
   const cart = useCart()
+  const { t } = useI18n()
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const closeSearch = useCallback(() => setSearchOpen(false), [])
@@ -57,7 +59,7 @@ function Layout() {
   return (
     <div className="site">
       <a href="#main" className="skip-link">
-        Skip to content
+        {t.common.skipToContent}
       </a>
       <Header onSearch={() => setSearchOpen(true)} onMenu={() => setMenuOpen(true)} />
       <main id="main">
@@ -107,9 +109,11 @@ function Root() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <RouterProvider>
-        <Root />
-      </RouterProvider>
+      <I18nProvider>
+        <RouterProvider>
+          <Root />
+        </RouterProvider>
+      </I18nProvider>
     </ErrorBoundary>
   )
 }

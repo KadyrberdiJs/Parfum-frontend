@@ -2,13 +2,18 @@
 
 export type Image = { id: number; url: string }
 
+// Turkmen and Russian versions of text fields (nameTk, nameRu…). The plain field is the English text,
+// shown when a translation is empty; read them through useI18n().tr(item, 'name'). Perfume products
+// are not translated: their names and descriptions are shown as entered.
+export type Translated<K extends string> = { [P in `${K}Tk` | `${K}Ru`]?: string | null }
+
 export type Category = {
   id: number
   name: string
   slug: string
   description?: string | null
   children?: Category[]
-}
+} & Translated<'name' | 'description'>
 
 export type Collection = {
   id: number
@@ -16,7 +21,7 @@ export type Collection = {
   slug: string
   description: string | null
   _count?: { products: number }
-}
+} & Translated<'name' | 'description'>
 
 export type Variant = {
   id: number
@@ -45,9 +50,9 @@ export type GiftPackage = {
   description: string | null
   price: string
   image: Image | null
-}
+} & Translated<'name' | 'description'>
 
-export type LinkTarget = { id: number; name: string; slug: string }
+export type LinkTarget = { id: number; name: string; slug: string } & Translated<'name'>
 
 export type HomeItem = {
   id: number
@@ -61,7 +66,7 @@ export type HomeItem = {
   image: Image | null
   secondaryImage: Image | null
   products?: Product[]
-}
+} & Translated<'eyebrow' | 'title' | 'body' | 'linkLabel'>
 
 export type HomeSectionType =
   | 'HERO'
@@ -85,9 +90,9 @@ export type HomeSection = {
   image: Image | null
   items: HomeItem[]
   products: Product[]
-}
+} & Translated<'eyebrow' | 'title' | 'body' | 'linkLabel'>
 
-export type Announcement = { id: number; text: string; linkUrl: string | null }
+export type Announcement = { id: number; text: string; linkUrl: string | null } & Translated<'text'>
 
 export type HomePage = {
   announcements: Announcement[]
@@ -145,7 +150,7 @@ export type Order = {
     unitPrice: string
     lineTotal: string
   }>
-}
+} & Translated<'giftPackageName'>
 
 export type User = {
   id: number

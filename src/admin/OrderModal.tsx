@@ -5,10 +5,12 @@ import type { OrderStatus } from '../lib/types'
 import { dateTime, ORDER_STATUS, tmt } from './format'
 import type { AdminOrder } from './types'
 import { Badge, Button, errorText, Field, Input, Modal, useUi } from './ui'
+import { useT } from './i18n'
 
 const MIN_DELIVERY_FEE = 20
 
 export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | null; onClose: () => void; onChanged: (order: AdminOrder) => void }) {
+  const a = useT()
   const { toast, confirm } = useUi()
   const [fee, setFee] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -24,9 +26,9 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
   const setStatus = async (status: OrderStatus) => {
     if (status === 'CANCELLED') {
       const ok = await confirm({
-        title: `Cancel order #${order.id}?`,
-        message: 'The perfume is returned to stock. A cancelled order cannot be reopened.',
-        confirmLabel: 'Cancel order',
+        title: a('Cancel order #{id}?', { id: order.id }),
+        message: a('The perfume is returned to stock. A cancelled order cannot be reopened.'),
+        confirmLabel: a('Cancel order'),
         danger: true,
       })
       if (!ok) return
@@ -35,7 +37,7 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
     try {
       const updated = await api<AdminOrder>(`/orders/${order.id}/status`, { method: 'PATCH', body: { status } })
       onChanged(updated)
-      toast(`Order #${order.id} is now ${ORDER_STATUS[status].label.toLowerCase()}.`)
+      toast(a('Order #{id}: {status}.', { id: order.id, status: a(ORDER_STATUS[status].label) }))
     } catch (caught) {
       toast(errorText(caught), 'error')
     } finally {
@@ -45,12 +47,12 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
 
   const saveFee = async () => {
     const value = Number(fee)
-    if (!Number.isFinite(value) || value < MIN_DELIVERY_FEE) return toast(`The delivery fee is at least ${MIN_DELIVERY_FEE} TMT.`, 'error')
+    if (!Number.isFinite(value) || value < MIN_DELIVERY_FEE) return toast(a('The delivery fee is at least {min} TMT.', { min: MIN_DELIVERY_FEE }), 'error')
     setBusy('fee')
     try {
       const updated = await api<AdminOrder>(`/orders/${order.id}/delivery-fee`, { method: 'PATCH', body: { deliveryFee: value } })
       onChanged(updated)
-      toast('Delivery fee saved.')
+      toast(a('Delivery fee saved.'))
     } catch (caught) {
       toast(errorText(caught), 'error')
     } finally {
@@ -60,29 +62,29 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
 
   const copyForCourier = async () => {
     const lines = [
-      `Order #${order.id} (${isDelivery ? 'Delivery' : 'Boutique pickup'})`,
-      `Customer: ${order.fullName}`,
-      `Phone: ${order.phone}`,
-      ...(order.address ? [`Address: ${order.address}`] : []),
-      ...(order.note ? [`Note: ${order.note}`] : []),
+      `${a('Order #{id}', { id: order.id })} (${isDelivery ? a('Delivery') : a('Boutique pickup')})`,
+      `${a('Customer')}: ${order.fullName}`,
+      `${a('Phone')}: ${order.phone}`,
+      ...(order.address ? [`${a('Address')}: ${order.address}`] : []),
+      ...(order.note ? [`${a('Note')}: ${order.note}`] : []),
       '',
-      'Items:',
+      `${a('Items')}:`,
       ...order.items.map((item) => `- ${item.productName}${item.brand ? ` (${item.brand})` : ''} · ${item.ml} ml × ${item.quantity} = ${tmt(item.lineTotal)}`),
       ...(order.giftPackageName
         ? [
-            `Gift: ${order.giftPackageName}${order.giftRecipient ? ` (for ${order.giftRecipient})` : ''}${Number(order.giftFee) > 0 ? ` — ${tmt(order.giftFee)}` : ''}`,
-            ...(order.giftMessage ? [`Card: "${order.giftMessage}"`] : []),
+            `${a('Gift')}: ${order.giftPackageName}${order.giftRecipient ? ` (${a('for {name}', { name: order.giftRecipient })})` : ''}${Number(order.giftFee) > 0 ? ` — ${tmt(order.giftFee)}` : ''}`,
+            ...(order.giftMessage ? [`${a('Card')}: "${order.giftMessage}"`] : []),
           ]
         : []),
-      ...(isDelivery ? [`Delivery fee: ${tmt(order.deliveryFee)}`] : []),
-      `Total: ${tmt(order.total)}`,
+      ...(isDelivery ? [`${a('Delivery fee')}: ${tmt(order.deliveryFee)}`] : []),
+      `${a('Total')}: ${tmt(order.total)}`,
     ]
     const text = lines.join('\n')
     try {
       await navigator.clipboard.writeText(text)
-      toast('Order summary copied for courier.')
+      toast(a('Order summary copied for courier.'))
     } catch {
-      toast('Could not access clipboard.', 'error')
+      toast(a('Could not access clipboard.'), 'error')
     }
   }
 
@@ -90,24 +92,24 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
     <Modal
       open
       wide
-      title={`Order #${order.id}`}
-      description={`${dateTime(order.createdAt)} · ${isDelivery ? 'Delivery' : 'Boutique pickup'}`}
+      title={a('Order #{id}', { id: order.id })}
+      description={`${dateTime(order.createdAt)} · ${isDelivery ? a('Delivery') : a('Boutique pickup')}`}
       onClose={onClose}
       footer={
         finished ? (
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{a('Close')}</Button>
         ) : (
           <>
             <Button variant="danger" loading={busy === 'CANCELLED'} onClick={() => void setStatus('CANCELLED')}>
-              Cancel order
+              {a('Cancel order')}
             </Button>
             {order.status === 'PENDING' ? (
               <Button variant="primary" icon="check" loading={busy === 'CONFIRMED'} onClick={() => void setStatus('CONFIRMED')}>
-                Confirm order
+                {a('Confirm order')}
               </Button>
             ) : (
               <Button variant="primary" icon="check" loading={busy === 'COMPLETED'} onClick={() => void setStatus('COMPLETED')}>
-                Mark as completed
+                {a('Mark as completed')}
               </Button>
             )}
           </>
@@ -116,17 +118,17 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</Badge>
-          {order.status === 'PENDING' && <span className="text-[13px] text-stone-500">Call the customer to confirm the order and the delivery fee.</span>}
+          <Badge tone={ORDER_STATUS[order.status].tone}>{a(ORDER_STATUS[order.status].label)}</Badge>
+          {order.status === 'PENDING' && <span className="text-[13px] text-stone-500">{a('Call the customer to confirm the order and the delivery fee.')}</span>}
         </div>
         <Button type="button" size="sm" onClick={() => void copyForCourier()}>
-          Copy for courier
+          {a('Copy for courier')}
         </Button>
       </div>
 
       <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-5">
         <div className="rounded-xl border border-stone-200 p-3.5 sm:rounded-md sm:p-4">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-stone-400">Customer</p>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-stone-400">{a('Customer')}</p>
           <p className="font-medium text-stone-900">{order.fullName}</p>
           <a href={`tel:${order.phone.replace(/\s/g, '')}`} className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-100">
             <Icon name="phone" size={15} />
@@ -134,17 +136,17 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
           </a>
           {order.address && <p className="mt-2.5 text-sm text-stone-600">{order.address}</p>}
           {order.note && <p className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-[13px] text-stone-600">“{order.note}”</p>}
-          {!order.userId && <p className="mt-2 text-xs text-stone-400">Guest checkout</p>}
+          {!order.userId && <p className="mt-2 text-xs text-stone-400">{a('Guest checkout')}</p>}
         </div>
         {order.giftPackageName ? (
           <div className="rounded-xl border border-brand-100 bg-brand-50 p-3.5 sm:rounded-md sm:p-4">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-brand-700">Gift wrapping</p>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-brand-700">{a('Gift wrapping')}</p>
             <p className="font-medium">{order.giftPackageName}</p>
-            {order.giftRecipient && <p className="mt-1 text-stone-700">Label: “for {order.giftRecipient}”</p>}
+            {order.giftRecipient && <p className="mt-1 text-stone-700">{a('Label')}: “{a('for {name}', { name: order.giftRecipient })}”</p>}
             {order.giftMessage && <p className="mt-2 whitespace-pre-line rounded bg-white/70 px-3 py-2 text-[13px] text-stone-700">{order.giftMessage}</p>}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-stone-200 p-3.5 text-[13px] text-stone-500 sm:rounded-md sm:p-4">No gift wrapping.</div>
+          <div className="rounded-xl border border-dashed border-stone-200 p-3.5 text-[13px] text-stone-500 sm:rounded-md sm:p-4">{a('No gift wrapping.')}</div>
         )}
       </div>
 
@@ -169,10 +171,10 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
         <table className="hidden w-full text-left sm:table">
           <thead className="bg-stone-50 text-xs text-stone-500">
             <tr>
-              <th className="px-4 py-2 font-medium">Fragrance</th>
-              <th className="px-4 py-2 font-medium">Size</th>
-              <th className="px-4 py-2 text-right font-medium">Qty</th>
-              <th className="px-4 py-2 text-right font-medium">Total</th>
+              <th className="px-4 py-2 font-medium">{a('Fragrance')}</th>
+              <th className="px-4 py-2 font-medium">{a('Size')}</th>
+              <th className="px-4 py-2 text-right font-medium">{a('Qty')}</th>
+              <th className="px-4 py-2 text-right font-medium">{a('Total')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
@@ -190,11 +192,11 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
           </tbody>
         </table>
         <dl className="space-y-1 border-t border-stone-200 bg-stone-50 px-3.5 py-3 text-[13px] sm:px-4">
-          <Row label="Fragrances" value={tmt(order.itemsTotal)} />
-          {Number(order.giftFee) > 0 && <Row label="Gift wrapping" value={tmt(order.giftFee)} />}
-          <Row label={isDelivery ? 'Delivery' : 'Pickup'} value={isDelivery ? tmt(order.deliveryFee) : 'Free'} />
+          <Row label={a('Fragrances')} value={tmt(order.itemsTotal)} />
+          {Number(order.giftFee) > 0 && <Row label={a('Gift wrapping')} value={tmt(order.giftFee)} />}
+          <Row label={isDelivery ? a('Delivery') : a('Pickup')} value={isDelivery ? tmt(order.deliveryFee) : a('Free')} />
           <div className="flex justify-between pt-1 text-sm font-semibold">
-            <dt>Total</dt>
+            <dt>{a('Total')}</dt>
             <dd>{tmt(order.total)}</dd>
           </div>
         </dl>
@@ -202,11 +204,11 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
 
       {isDelivery && !finished && (
         <div className="mt-4 sm:mt-5">
-          <Field label="Delivery fee (TMT)" htmlFor="fee" hint={`Agreed on the phone; at least ${MIN_DELIVERY_FEE} TMT.`}>
+          <Field label={a('Delivery fee (TMT)')} htmlFor="fee" hint={a('Agreed on the phone; at least {min} TMT.', { min: MIN_DELIVERY_FEE })}>
             <div className="flex items-center gap-2">
               <Input id="fee" type="number" min={MIN_DELIVERY_FEE} step="1" inputMode="decimal" value={fee} onChange={(event) => setFee(event.target.value)} className="sm:w-44 sm:flex-none" />
               <Button onClick={() => void saveFee()} loading={busy === 'fee'} disabled={Number(fee) === Number(order.deliveryFee)} className="shrink-0">
-                Save fee
+                {a('Save fee')}
               </Button>
             </div>
           </Field>

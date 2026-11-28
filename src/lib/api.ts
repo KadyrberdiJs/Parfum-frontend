@@ -1,4 +1,5 @@
 // Thin fetch wrapper for the NestJS API (served under /api by the Vite proxy).
+import { getLocale, getMessages } from '../i18n'
 
 export class ApiError extends Error {
   status: number
@@ -34,7 +35,8 @@ type Options = {
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const { method = 'GET', body, signal, retry = true } = options
   const token = options.token !== undefined ? options.token : accessToken
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  // The API answers errors in this language.
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getLocale() }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   // Required by the API for cart and checkout writes (blocks cross-site form posts).
   if (method !== 'GET') headers['X-Cart-Request'] = '1'
@@ -61,7 +63,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 
 // Multipart upload (images). The browser sets the multipart boundary itself.
 export async function apiUpload<T>(path: string, form: FormData, method: 'POST' | 'PUT' = 'PUT', retry = true): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json', 'X-Cart-Request': '1' }
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getLocale(), 'X-Cart-Request': '1' }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   const response = await fetch(`/api${path}`, { method, headers, body: form, credentials: 'same-origin' })
   if (response.status === 401 && retry && accessToken && refreshAccess) {
@@ -82,12 +84,14 @@ function safeJson(text: string) {
   }
 }
 
+// The API translates its messages (see Accept-Language above). A 5xx may come from a proxy, so it
+// always gets the storefront's own wording.
 function errorMessage(data: unknown, status: number) {
+  if (status >= 500) return getMessages().errors.server
   if (data && typeof data === 'object' && 'message' in data) {
     const message = (data as { message: unknown }).message
     if (Array.isArray(message)) return message.join('. ')
     if (typeof message === 'string') return message
   }
-  if (status >= 500) return 'Something went wrong on our side. Please try again.'
-  return 'The request could not be completed.'
+  return getMessages().errors.request
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { money } from '../../lib/format'
+import { useI18n } from '../../i18n'
 import { SmartLink } from '../../lib/router'
 import type { GiftPackage, HomeSection } from '../../lib/types'
 import { Icon, isIconName } from '../Icon'
@@ -19,33 +20,35 @@ function Paragraphs({ text, className = 'intro-p' }: { text: string | null; clas
 }
 
 function DashLink({ url, label, className = '' }: { url: string | null; label: string | null; className?: string }) {
+  const { t } = useI18n()
   if (!url) return null
   return (
     <SmartLink to={url} className={`dlink ${className}`}>
-      – {label || 'Discover More'} –
+      – {label || t.common.discoverMore} –
     </SmartLink>
   )
 }
 
 // "The Refill Edit": centred intro and a switch between categories (or collections), four products each.
 export function ProductTabsSection({ section }: { section: HomeSection }) {
+  const { t, tr } = useI18n()
   const tabs = section.items.filter((item) => item.products?.length)
   const [active, setActive] = useState(0)
   const tab = tabs[active] ?? tabs[0]
   return (
     <section className="ctn sec intro" aria-labelledby={`s${section.id}`}>
-      {section.title && (
+      {tr(section, 'title') && (
         <h2 id={`s${section.id}`} className="ttl sec-title">
-          {section.title}
+          {tr(section, 'title')}
         </h2>
       )}
-      <DashLink url={section.linkUrl} label={section.linkLabel} className="mt-s" />
-      <Paragraphs text={section.body} />
+      <DashLink url={section.linkUrl} label={tr(section, 'linkLabel')} className="mt-s" />
+      <Paragraphs text={tr(section, 'body')} />
       {tabs.length > 1 && (
-        <div className="seg" role="tablist" aria-label="Choose a selection">
+        <div className="seg" role="tablist" aria-label={t.home.chooseSelection}>
           {tabs.map((item, index) => (
             <button key={item.id} role="tab" className={index === active ? 'on' : ''} aria-selected={index === active} onClick={() => setActive(index)}>
-              {item.title ?? item.category?.name ?? item.collection?.name}
+              {tr(item, 'title') ?? (item.category && tr(item.category, 'name')) ?? (item.collection && tr(item.collection, 'name'))}
             </button>
           ))}
         </div>
@@ -64,19 +67,20 @@ export function ProductTabsSection({ section }: { section: HomeSection }) {
 }
 
 export function TilesSection({ section }: { section: HomeSection }) {
+  const { t, tr } = useI18n()
   const tiles = section.items.filter((item) => item.image)
   if (tiles.length === 0) return null
   return (
-    <section className="ctn g3 tiles" aria-label={section.title ?? 'Collections'}>
+    <section className="ctn g3 tiles" aria-label={tr(section, 'title') ?? t.home.collections}>
       {tiles.map((tile) => {
         const content = (
           <>
             <div className="tile-img">
-              <img src={tile.image!.url} alt={tile.title ?? ''} loading="lazy" />
+              <img src={tile.image!.url} alt={tr(tile, 'title') ?? ''} loading="lazy" />
             </div>
-            {tile.eyebrow && <span className="tile-over">{tile.eyebrow}</span>}
-            {tile.title && <span className="ttl tile-title">{tile.title}</span>}
-            {tile.linkLabel && <span className="dlink">– {tile.linkLabel} –</span>}
+            {tr(tile, 'eyebrow') && <span className="tile-over">{tr(tile, 'eyebrow')}</span>}
+            {tr(tile, 'title') && <span className="ttl tile-title">{tr(tile, 'title')}</span>}
+            {tr(tile, 'linkLabel') && <span className="dlink">– {tr(tile, 'linkLabel')} –</span>}
           </>
         )
         return tile.linkUrl ? (
@@ -95,6 +99,7 @@ export function TilesSection({ section }: { section: HomeSection }) {
 
 // Half image, half carousel of the products in the chosen category or collection ("Perfumes for Winter").
 export function FeaturedSection({ section }: { section: HomeSection }) {
+  const { t, tr } = useI18n()
   const rail = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const products = section.products
@@ -109,12 +114,12 @@ export function FeaturedSection({ section }: { section: HomeSection }) {
   return (
     <section className="ctn" aria-labelledby={`s${section.id}`}>
       <div className="look">
-        <div className="look-img">{section.image && <img src={section.image.url} alt={section.title ?? ''} loading="lazy" />}</div>
+        <div className="look-img">{section.image && <img src={section.image.url} alt={tr(section, 'title') ?? ''} loading="lazy" />}</div>
         <div className="look-panel">
-          {section.eyebrow && <span className="cap-over">{section.eyebrow}</span>}
-          {section.title && (
+          {tr(section, 'eyebrow') && <span className="cap-over">{tr(section, 'eyebrow')}</span>}
+          {tr(section, 'title') && (
             <h2 id={`s${section.id}`} className="ttl sec-title">
-              {section.title}
+              {tr(section, 'title')}
             </h2>
           )}
           <span className="tick" aria-hidden="true" />
@@ -129,10 +134,10 @@ export function FeaturedSection({ section }: { section: HomeSection }) {
               </div>
               {products.length > 1 && (
                 <>
-                  <button className="rail-btn rail-prev" aria-label="Previous fragrance" onClick={() => scroll(-1)}>
+                  <button className="rail-btn rail-prev" aria-label={t.home.prevFragrance} onClick={() => scroll(-1)}>
                     <Icon name="left" size={14} />
                   </button>
-                  <button className="rail-btn rail-next" aria-label="Next fragrance" onClick={() => scroll(1)}>
+                  <button className="rail-btn rail-next" aria-label={t.home.nextFragrance} onClick={() => scroll(1)}>
                     <Icon name="right" size={14} />
                   </button>
                 </>
@@ -148,7 +153,7 @@ export function FeaturedSection({ section }: { section: HomeSection }) {
           )}
           {section.linkUrl && (
             <SmartLink to={section.linkUrl} className="btn-out">
-              {section.linkLabel || 'Discover the collection'}
+              {tr(section, 'linkLabel') || t.home.discoverCollection}
             </SmartLink>
           )}
         </div>
@@ -158,25 +163,26 @@ export function FeaturedSection({ section }: { section: HomeSection }) {
 }
 
 function EditorialBody({ section }: { section: HomeSection }) {
+  const { tr } = useI18n()
   return (
     <>
-      {section.title && (
+      {tr(section, 'title') && (
         <h2 id={`s${section.id}`} className="ttl sec-title">
-          {section.title}
+          {tr(section, 'title')}
         </h2>
       )}
-      <Paragraphs text={section.body} />
+      <Paragraphs text={tr(section, 'body')} />
       {section.image && (
         <div className="edit-fig">
-          <img src={section.image.url} alt={section.title ?? ''} loading="lazy" />
-          {section.eyebrow && (
+          <img src={section.image.url} alt={tr(section, 'title') ?? ''} loading="lazy" />
+          {tr(section, 'eyebrow') && (
             <div className="cap-box cap-small">
-              <span className="ttl">{section.eyebrow}</span>
+              <span className="ttl">{tr(section, 'eyebrow')}</span>
             </div>
           )}
         </div>
       )}
-      <DashLink url={section.linkUrl} label={section.linkLabel} className="mt-s" />
+      <DashLink url={section.linkUrl} label={tr(section, 'linkLabel')} className="mt-s" />
     </>
   )
 }
@@ -191,6 +197,7 @@ export function EditorialSection({ section }: { section: HomeSection }) {
 
 // The gift section: editorial block followed by the gift packages offered at checkout.
 export function GiftsSection({ section, packages }: { section: HomeSection; packages: GiftPackage[] }) {
+  const { tr } = useI18n()
   return (
     <section id="gift" className="ctn sec intro" aria-labelledby={`s${section.id}`}>
       <EditorialBody section={section} />
@@ -198,8 +205,8 @@ export function GiftsSection({ section, packages }: { section: HomeSection; pack
         <div className="opts">
           {packages.map((gift) => (
             <div key={gift.id}>
-              <span className="ttl opt-name">{gift.name}</span>
-              {gift.description && <span className="muted opt-desc">{gift.description}</span>}
+              <span className="ttl opt-name">{tr(gift, 'name')}</span>
+              {gift.description && <span className="muted opt-desc">{tr(gift, 'description')}</span>}
               <span className="acc">+ {money(gift.price)}</span>
             </div>
           ))}
@@ -210,16 +217,17 @@ export function GiftsSection({ section, packages }: { section: HomeSection; pack
 }
 
 export function ServicesSection({ section }: { section: HomeSection }) {
+  const { t, tr } = useI18n()
   if (section.items.length === 0) return null
   return (
-    <section className="ctn svc-wrap" aria-label={section.title ?? 'Services'}>
+    <section className="ctn svc-wrap" aria-label={tr(section, 'title') ?? t.home.services}>
       <div className="svc">
         {section.items.map((item) => (
           <div key={item.id}>
             {isIconName(item.eyebrow) && <Icon name={item.eyebrow} size={26} />}
-            {item.title && <span className="ttl svc-title">{item.title}</span>}
-            {item.body && <span className="muted svc-body">{item.body}</span>}
-            <DashLink url={item.linkUrl} label={item.linkLabel} />
+            {tr(item, 'title') && <span className="ttl svc-title">{tr(item, 'title')}</span>}
+            {tr(item, 'body') && <span className="muted svc-body">{tr(item, 'body')}</span>}
+            <DashLink url={item.linkUrl} label={tr(item, 'linkLabel')} />
           </div>
         ))}
       </div>

@@ -2,40 +2,48 @@ import { useEffect, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { api, apiUpload } from '../../lib/api'
 import type { HomeSectionType } from '../../lib/types'
-import type { AdminAnnouncement, AdminCategory, AdminCollection, AdminHomeItem, AdminHomeSection, HomeManage } from '../types'
-import { Badge, Button, Card, cx, errorText, ErrorNote, Field, IconButton, ImagePicker, Input, Loading, Modal, PageHeader, Select, Textarea, Toggle, useApi, useUi } from '../ui'
+import type { AdminCategory, AdminCollection, AdminHomeItem, AdminHomeSection, HomeManage } from '../types'
+import { Badge, Button, Card, cx, errorText, ErrorNote, Field, IconButton, ImagePicker, Input, Loading, Modal, PageHeader, Select, Toggle, TranslatedField, useApi, useUi, type Trio } from '../ui'
+import { useT, type AdminKey, type AdminT } from '../i18n'
 
 type FieldKey = 'eyebrow' | 'title' | 'body' | 'linkLabel' | 'linkUrl' | 'categoryId' | 'collectionId'
 type Slot = 'primary' | 'secondary'
 
+// Texts are admin text keys, shown with a(…). Each item type spells out its own phrases so they translate.
+type ItemWords = { title: AdminKey; add: AdminKey; none: AdminKey; untitled: AdminKey; remove: AdminKey; count: AdminKey }
 type TypeConfig = {
-  label: string
-  help: string
+  label: AdminKey
+  help: AdminKey
   fields: FieldKey[]
-  sectionImage?: string
-  labels?: Partial<Record<FieldKey, string>>
-  items?: { label: string; fields: FieldKey[]; images?: Slot[]; labels?: Partial<Record<FieldKey, string>>; help?: string }
+  sectionImage?: AdminKey
+  labels?: Partial<Record<FieldKey, AdminKey>>
+  items?: { words: ItemWords; fields: FieldKey[]; images?: Slot[]; labels?: Partial<Record<FieldKey, AdminKey>>; help?: AdminKey }
 }
+
+const SLIDES: ItemWords = { title: 'Slides ({n})', add: 'Add slide', none: 'No slides yet.', untitled: 'Untitled slide', remove: 'Delete this slide?', count: '{n} {n|slide|slides}' }
+const TABS: ItemWords = { title: 'Tabs ({n})', add: 'Add tab', none: 'No tabs yet.', untitled: 'Untitled tab', remove: 'Delete this tab?', count: '{n} {n|tab|tabs}' }
+const TILES: ItemWords = { title: 'Tiles ({n})', add: 'Add tile', none: 'No tiles yet.', untitled: 'Untitled tile', remove: 'Delete this tile?', count: '{n} {n|tile|tiles}' }
+const HIGHLIGHTS: ItemWords = { title: 'Highlights ({n})', add: 'Add highlight', none: 'No highlights yet.', untitled: 'Untitled highlight', remove: 'Delete this highlight?', count: '{n} {n|highlight|highlights}' }
 
 const TYPES: Record<HomeSectionType, TypeConfig> = {
   HERO: {
     label: 'Hero slideshow',
     help: 'Large pictures at the very top. Slides change every few seconds; each can show one or two pictures side by side.',
     fields: [],
-    items: { label: 'Slide', fields: ['eyebrow', 'title', 'linkLabel', 'linkUrl'], images: ['primary', 'secondary'], help: 'Use tall pictures; on phones only the first picture is shown.' },
+    items: { words: SLIDES, fields: ['eyebrow', 'title', 'linkLabel', 'linkUrl'], images: ['primary', 'secondary'], help: 'Use tall pictures; on phones only the first picture is shown.' },
   },
   PRODUCT_TABS: {
     label: 'Products in tabs',
     help: 'A heading, a short text and tabs (e.g. Women / Men / Unisex). Each tab shows four fragrances from its category or collection.',
     fields: ['title', 'body', 'linkLabel', 'linkUrl'],
     labels: { body: 'Introduction text' },
-    items: { label: 'Tab', fields: ['title', 'categoryId', 'collectionId'], labels: { title: 'Tab name' } },
+    items: { words: TABS, fields: ['title', 'categoryId', 'collectionId'], labels: { title: 'Tab name' } },
   },
   TILES: {
     label: 'Picture tiles',
     help: 'Three tall pictures in a row, each with a short title and a link.',
     fields: [],
-    items: { label: 'Tile', fields: ['eyebrow', 'title', 'linkLabel', 'linkUrl'], images: ['primary'] },
+    items: { words: TILES, fields: ['eyebrow', 'title', 'linkLabel', 'linkUrl'], images: ['primary'] },
   },
   FEATURED: {
     label: 'Featured collection',
@@ -62,11 +70,11 @@ const TYPES: Record<HomeSectionType, TypeConfig> = {
     label: 'Service highlights',
     help: 'A row of short promises with icons, e.g. “Refilled to order”, “Delivery or pickup”.',
     fields: [],
-    items: { label: 'Highlight', fields: ['eyebrow', 'title', 'body', 'linkLabel', 'linkUrl'], labels: { eyebrow: 'Icon', body: 'Text' } },
+    items: { words: HIGHLIGHTS, fields: ['eyebrow', 'title', 'body', 'linkLabel', 'linkUrl'], labels: { eyebrow: 'Icon', body: 'Text' } },
   },
 }
 
-const FIELD_LABEL: Record<FieldKey, string> = {
+const FIELD_LABEL: Record<FieldKey, AdminKey> = {
   eyebrow: 'Small text above the title',
   title: 'Title',
   body: 'Text',
@@ -76,7 +84,7 @@ const FIELD_LABEL: Record<FieldKey, string> = {
   collectionId: 'Collection',
 }
 
-const ICONS = [
+const ICONS: Array<{ value: string; label: AdminKey }> = [
   { value: '', label: 'No icon' },
   { value: 'refill', label: 'Bottle' },
   { value: 'phone', label: 'Phone' },
@@ -85,30 +93,49 @@ const ICONS = [
   { value: 'instagram', label: 'Instagram' },
 ]
 
-type Values = Record<FieldKey, string>
+// Texts that have Turkmen and Russian versions (eyebrowTk, titleRu…); the service icon is not one of them.
+const TRANSLATED = ['eyebrow', 'title', 'body', 'linkLabel'] as const
+type TextKey = (typeof TRANSLATED)[number]
+type Values = Record<FieldKey | `${TextKey}Tk` | `${TextKey}Ru`, string>
+const isText = (key: FieldKey): key is TextKey => (TRANSLATED as readonly string[]).includes(key)
 type Lists = { categories: AdminCategory[]; collections: AdminCollection[] }
 
 const SAFE_LINK = /^(\/(?!\/)\S*|https?:\/\/\S+)$/
 
-function toValues(source: Partial<Record<FieldKey, string | number | null>>): Values {
-  const value = (key: FieldKey) => (source[key] === null || source[key] === undefined ? '' : String(source[key]))
-  return { eyebrow: value('eyebrow'), title: value('title'), body: value('body'), linkLabel: value('linkLabel'), linkUrl: value('linkUrl'), categoryId: value('categoryId'), collectionId: value('collectionId') }
+function toValues(source: object): Values {
+  const record = source as Record<string, unknown>
+  const value = (key: string) => (record[key] === null || record[key] === undefined ? '' : String(record[key]))
+  const values = { linkUrl: value('linkUrl'), categoryId: value('categoryId'), collectionId: value('collectionId') } as Values
+  for (const key of TRANSLATED) {
+    values[key] = value(key)
+    values[`${key}Tk`] = value(`${key}Tk`)
+    values[`${key}Ru`] = value(`${key}Ru`)
+  }
+  return values
 }
+
+const sameValues = (a: Values, b: Values, fields: FieldKey[]) =>
+  fields.every((key) => a[key] === b[key] && (!isText(key) || (a[`${key}Tk`] === b[`${key}Tk`] && a[`${key}Ru`] === b[`${key}Ru`])))
 
 function toBody(values: Values, fields: FieldKey[]) {
   const body: Record<string, string | number | null> = {}
   for (const key of fields) {
     const raw = values[key].trim()
     body[key] = key === 'categoryId' || key === 'collectionId' ? (raw ? Number(raw) : null) : raw || null
+    if (isText(key)) {
+      body[`${key}Tk`] = values[`${key}Tk`].trim() || null
+      body[`${key}Ru`] = values[`${key}Ru`].trim() || null
+    }
   }
   return body
 }
 
-function linkError(values: Values) {
-  return values.linkUrl.trim() && !SAFE_LINK.test(values.linkUrl.trim()) ? 'Start with “/” for a page of this site, or https:// for another site.' : undefined
+function linkError(values: Values, a: AdminT) {
+  return values.linkUrl.trim() && !SAFE_LINK.test(values.linkUrl.trim()) ? a('Start with “/” for a page of this site, or https:// for another site.') : undefined
 }
 
 export function LandingPage() {
+  const a = useT()
   const page = useApi<HomeManage>('/home/manage')
   const categories = useApi<AdminCategory[]>('/categories?limit=100')
   const collections = useApi<AdminCollection[]>('/collections/manage')
@@ -132,11 +159,11 @@ export function LandingPage() {
   }
 
   const removeSection = async (section: AdminHomeSection) => {
-    if (!(await confirm({ title: `Delete “${section.title || TYPES[section.type].label}”?`, message: 'Its texts, items and pictures are deleted. To keep it for later, switch it off instead.', confirmLabel: 'Delete section', danger: true }))) return
+    if (!(await confirm({ title: a('Delete “{name}”?', { name: section.title || a(TYPES[section.type].label) }), message: a('Its texts, items and pictures are deleted. To keep it for later, switch it off instead.'), confirmLabel: a('Delete section'), danger: true }))) return
     try {
       await api(`/home/sections/${section.id}`, { method: 'DELETE' })
       page.setData((data) => (data ? { ...data, sections: data.sections.filter((item) => item.id !== section.id) } : data))
-      toast('Section deleted.')
+      toast(a('Section deleted.'))
     } catch (caught) {
       toast(errorText(caught), 'error')
     }
@@ -145,7 +172,7 @@ export function LandingPage() {
   const toggleSection = async (section: AdminHomeSection, isActive: boolean) => {
     try {
       replaceSection(await api<AdminHomeSection>(`/home/sections/${section.id}`, { method: 'PATCH', body: { isActive } }))
-      toast(isActive ? 'Section is visible on the website.' : 'Section hidden.')
+      toast(isActive ? a('Section is visible on the website.') : a('Section hidden.'))
     } catch (caught) {
       toast(errorText(caught), 'error')
     }
@@ -157,7 +184,7 @@ export function LandingPage() {
       page.setData((data) => (data ? { ...data, sections: [...data.sections, created] } : data))
       setAdding(false)
       setOpenId(created.id)
-      toast('Section added at the bottom, hidden until you switch it on.')
+      toast(a('Section added at the bottom, hidden until you switch it on.'))
     } catch (caught) {
       toast(errorText(caught), 'error')
     }
@@ -169,23 +196,22 @@ export function LandingPage() {
   return (
     <>
       <PageHeader
-        title="Landing page"
-        description="Everything on the home page: the messages in the top bar and the sections below the menu, in the order shown here. Changes are live as soon as you save."
+        title={a('Landing page')}
+        description={a('Everything on the home page below the menu, in the order shown here. Changes are live as soon as you save.')}
         actions={
           <>
             <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm text-stone-600 hover:bg-stone-100">
               <Icon name="external" size={16} /> View website
             </a>
             <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
-              Add section
+              {a('Add section')}
             </Button>
           </>
         }
       />
 
-      <Announcements list={page.data.announcements} onChange={(announcements) => page.setData((data) => (data ? { ...data, announcements } : data))} />
 
-      <h2 className="mb-3 mt-8 text-[13px] font-medium uppercase tracking-wider text-stone-400">Sections, top to bottom</h2>
+      <h2 className="mb-3 mt-8 text-[13px] font-medium uppercase tracking-wider text-stone-400">{a('Sections, top to bottom')}</h2>
       <div className="flex flex-col gap-3">
         {page.data.sections.map((section, index) => {
           const config = TYPES[section.type]
@@ -195,30 +221,30 @@ export function LandingPage() {
               <header className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-3 sm:py-3">
                 <button className="order-1 min-w-0 flex-1 text-left sm:order-2" onClick={() => setOpenId(open ? null : section.id)} aria-expanded={open}>
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-stone-900">{section.title || firstItemTitle(section) || config.label}</span>
-                    <Badge tone="neutral">{config.label}</Badge>
-                    {!section.isActive && <Badge tone="amber">Hidden</Badge>}
+                    <span className="font-medium text-stone-900">{section.title || firstItemTitle(section) || a(config.label)}</span>
+                    <Badge tone="neutral">{a(config.label)}</Badge>
+                    {!section.isActive && <Badge tone="amber">{a('Hidden')}</Badge>}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-stone-500">{summary(section)}</span>
+                  <span className="mt-0.5 block truncate text-xs text-stone-500">{summary(section, a)}</span>
                 </button>
                 <div className="order-2 flex items-center justify-between gap-2 border-t border-stone-100 pt-2 sm:contents">
                   <span className="flex sm:order-1 sm:flex-col">
-                    <IconButton label="Move up" icon="up" disabled={index === 0} onClick={() => void moveSection(index, -1)} />
-                    <IconButton label="Move down" icon="down" disabled={index === page.data!.sections.length - 1} onClick={() => void moveSection(index, 1)} />
+                    <IconButton label={a('Move up')} icon="up" disabled={index === 0} onClick={() => void moveSection(index, -1)} />
+                    <IconButton label={a('Move down')} icon="down" disabled={index === page.data!.sections.length - 1} onClick={() => void moveSection(index, 1)} />
                   </span>
                   <span className="flex items-center gap-2 sm:order-3">
                     <Toggle checked={section.isActive} onChange={(value) => void toggleSection(section, value)} label="" />
-                    <IconButton label={open ? 'Close' : 'Edit'} icon={open ? 'up' : 'edit'} onClick={() => setOpenId(open ? null : section.id)} />
+                    <IconButton label={open ? a('Close') : a('Edit')} icon={open ? 'up' : 'edit'} onClick={() => setOpenId(open ? null : section.id)} />
                   </span>
                 </div>
               </header>
               {open && (
                 <div className="border-t border-stone-100 px-4 pb-5 pt-4 sm:px-6">
-                  <p className="mb-5 rounded-md bg-stone-50 px-3 py-2 text-[13px] text-stone-600">{config.help}</p>
+                  <p className="mb-5 rounded-md bg-stone-50 px-3 py-2 text-[13px] text-stone-600">{a(config.help)}</p>
                   <SectionEditor section={section} config={config} lists={lists} onSaved={replaceSection} />
                   <div className="mt-6 flex justify-end border-t border-stone-100 pt-4">
                     <Button variant="danger" size="sm" icon="trash" onClick={() => void removeSection(section)}>
-                      Delete section
+                      {a('Delete section')}
                     </Button>
                   </div>
                 </div>
@@ -228,17 +254,17 @@ export function LandingPage() {
         })}
         {page.data.sections.length === 0 && (
           <Card>
-            <p className="text-center text-sm text-stone-500">The landing page is empty. Add a hero slideshow to start.</p>
+            <p className="text-center text-sm text-stone-500">{a('The landing page is empty. Add a hero slideshow to start.')}</p>
           </Card>
         )}
       </div>
 
-      <Modal open={adding} title="Add a section" description="It is added at the bottom and stays hidden until you switch it on." onClose={() => setAdding(false)} wide>
+      <Modal open={adding} title={a('Add a section')} description={a('It is added at the bottom and stays hidden until you switch it on.')} onClose={() => setAdding(false)} wide>
         <div className="grid gap-3 sm:grid-cols-2">
           {(Object.keys(TYPES) as HomeSectionType[]).map((type) => (
             <button key={type} onClick={() => void addSection(type)} className="rounded-lg border border-stone-200 p-4 text-left hover:border-brand-500 hover:bg-brand-50/40">
-              <p className="font-medium">{TYPES[type].label}</p>
-              <p className="mt-1 text-[13px] text-stone-500">{TYPES[type].help}</p>
+              <p className="font-medium">{a(TYPES[type].label)}</p>
+              <p className="mt-1 text-[13px] text-stone-500">{a(TYPES[type].help)}</p>
             </button>
           ))}
         </div>
@@ -251,29 +277,35 @@ function firstItemTitle(section: AdminHomeSection) {
   return section.items.find((item) => item.title)?.title
 }
 
-function summary(section: AdminHomeSection) {
+function summary(section: AdminHomeSection, a: AdminT) {
   const config = TYPES[section.type]
-  if (config.items) return `${section.items.length} ${config.items.label.toLowerCase()}${section.items.length === 1 ? '' : 's'}`
-  if (section.type === 'FEATURED') return section.collection ? `Shows the “${section.collection.name}” collection` : section.category ? `Shows ${section.category.name}` : 'Choose a collection to fill the carousel'
-  return section.image ? 'With picture' : 'No picture yet'
+  if (config.items) return a(config.items.words.count, { n: section.items.length })
+  if (section.type === 'FEATURED')
+    return section.collection
+      ? a('Shows the “{name}” collection', { name: section.collection.name })
+      : section.category
+        ? a('Shows {name}', { name: section.category.name })
+        : a('Choose a collection to fill the carousel')
+  return section.image ? a('With picture') : a('No picture yet')
 }
 
 // ───────────── Section and item forms
 
 function SectionEditor({ section, config, lists, onSaved }: { section: AdminHomeSection; config: TypeConfig; lists: Lists; onSaved: (section: AdminHomeSection) => void }) {
+  const a = useT()
   const { toast, confirm } = useUi()
   const [values, setValues] = useState<Values>(() => toValues(section))
   const [saving, setSaving] = useState(false)
   const [itemOpen, setItemOpen] = useState<number | null>(null)
-  const dirty = config.fields.some((key) => values[key] !== toValues(section)[key])
+  const dirty = !sameValues(values, toValues(section), config.fields)
 
   const save = async () => {
-    const error = linkError(values)
+    const error = linkError(values, a)
     if (error) return toast(error, 'error')
     setSaving(true)
     try {
       onSaved(await api<AdminHomeSection>(`/home/sections/${section.id}`, { method: 'PATCH', body: toBody(values, config.fields) }))
-      toast('Section saved.')
+      toast(a('Section saved.'))
     } catch (caught) {
       toast(errorText(caught), 'error')
     } finally {
@@ -303,11 +335,10 @@ function SectionEditor({ section, config, lists, onSaved }: { section: AdminHome
   }
 
   const removeItem = async (item: AdminHomeItem) => {
-    const label = config.items?.label.toLowerCase() ?? 'item'
-    if (!(await confirm({ title: `Delete this ${label}?`, message: 'Its texts and pictures are deleted.', confirmLabel: 'Delete', danger: true }))) return
+    if (!(await confirm({ title: config.items ? a(config.items.words.remove) : a('Delete'), message: a('Its texts and pictures are deleted.'), confirmLabel: a('Delete'), danger: true }))) return
     try {
       onSaved(await api<AdminHomeSection>(`/home/items/${item.id}`, { method: 'DELETE' }))
-      toast('Deleted.')
+      toast(a('Deleted.'))
     } catch (caught) {
       toast(errorText(caught), 'error')
     }
@@ -322,21 +353,21 @@ function SectionEditor({ section, config, lists, onSaved }: { section: AdminHome
               <Fields fields={config.fields} labels={config.labels} values={values} onChange={setValues} lists={lists} idPrefix={`s${section.id}`} />
               <div>
                 <Button variant="primary" onClick={() => void save()} loading={saving} disabled={!dirty}>
-                  {dirty ? 'Save section' : 'Saved'}
+                  {dirty ? a('Save section') : a('Saved')}
                 </Button>
               </div>
             </div>
           )}
           {config.sectionImage && (
             <ImagePicker
-              label={config.sectionImage}
+              label={a(config.sectionImage)}
               url={section.image?.url}
-              hint="Tall pictures look best. Large files are resized automatically."
+              hint={a('Tall pictures look best. Large files are resized automatically.')}
               onUpload={async (file) => {
                 const form = new FormData()
                 form.append('image', file)
                 onSaved(await apiUpload<AdminHomeSection>(`/home/sections/${section.id}/image`, form))
-                toast('Picture saved.')
+                toast(a('Picture saved.'))
               }}
               onRemove={async () => onSaved(await api<AdminHomeSection>(`/home/sections/${section.id}/image`, { method: 'DELETE' }))}
             />
@@ -347,35 +378,33 @@ function SectionEditor({ section, config, lists, onSaved }: { section: AdminHome
       {config.items && (
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[13px] font-medium text-stone-700">
-              {config.items.label}s ({section.items.length})
-            </p>
+            <p className="text-[13px] font-medium text-stone-700">{a(config.items.words.title, { n: section.items.length })}</p>
             <Button size="sm" icon="plus" onClick={() => void addItem()}>
-              Add {config.items.label.toLowerCase()}
+              {a(config.items.words.add)}
             </Button>
           </div>
-          {config.items.help && <p className="mb-2 text-xs text-stone-500">{config.items.help}</p>}
+          {config.items.help && <p className="mb-2 text-xs text-stone-500">{a(config.items.help)}</p>}
           <ul className="divide-y divide-stone-100 rounded-md border border-stone-200">
-            {section.items.length === 0 && <li className="px-4 py-6 text-center text-[13px] text-stone-500">No {config.items.label.toLowerCase()}s yet.</li>}
+            {section.items.length === 0 && <li className="px-4 py-6 text-center text-[13px] text-stone-500">{a(config.items.words.none)}</li>}
             {section.items.map((item, index) => (
               <li key={item.id}>
                 <div className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:gap-2 sm:py-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:order-2">
                     {item.image && <img src={item.image.url} alt="" className="h-10 w-8 flex-none rounded object-cover" />}
                     <button className="min-w-0 flex-1 text-left" onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)}>
-                      <span className="block truncate text-sm font-medium text-stone-900">{item.title || item.category?.name || item.collection?.name || `Untitled ${config.items!.label.toLowerCase()}`}</span>
-                      <span className="block truncate text-xs text-stone-500">{item.eyebrow || item.linkUrl || (item.collection ? `Collection: ${item.collection.name}` : item.category ? `Category: ${item.category.name}` : '')}</span>
+                      <span className="block truncate text-sm font-medium text-stone-900">{item.title || item.category?.name || item.collection?.name || a(config.items!.words.untitled)}</span>
+                      <span className="block truncate text-xs text-stone-500">{item.eyebrow || item.linkUrl || (item.collection ? `${a('Collection')}: ${item.collection.name}` : item.category ? `${a('Category')}: ${item.category.name}` : '')}</span>
                     </button>
-                    {!item.isActive && <Badge tone="amber">Hidden</Badge>}
+                    {!item.isActive && <Badge tone="amber">{a('Hidden')}</Badge>}
                   </div>
                   <div className="flex items-center justify-between border-t border-stone-100 pt-1.5 sm:contents">
                     <span className="flex sm:order-1">
-                      <IconButton label="Move up" icon="up" disabled={index === 0} onClick={() => void moveItem(index, -1)} />
-                      <IconButton label="Move down" icon="down" disabled={index === section.items.length - 1} onClick={() => void moveItem(index, 1)} />
+                      <IconButton label={a('Move up')} icon="up" disabled={index === 0} onClick={() => void moveItem(index, -1)} />
+                      <IconButton label={a('Move down')} icon="down" disabled={index === section.items.length - 1} onClick={() => void moveItem(index, 1)} />
                     </span>
                     <span className="flex items-center sm:order-3">
-                      <IconButton label={itemOpen === item.id ? 'Close' : 'Edit'} icon={itemOpen === item.id ? 'up' : 'edit'} onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)} />
-                      <IconButton label="Delete" icon="trash" onClick={() => void removeItem(item)} />
+                      <IconButton label={itemOpen === item.id ? a('Close') : a('Edit')} icon={itemOpen === item.id ? 'up' : 'edit'} onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)} />
+                      <IconButton label={a('Delete')} icon="trash" onClick={() => void removeItem(item)} />
                     </span>
                   </div>
                 </div>
@@ -390,19 +419,20 @@ function SectionEditor({ section, config, lists, onSaved }: { section: AdminHome
 }
 
 function ItemEditor({ item, config, lists, onSaved }: { item: AdminHomeItem; config: NonNullable<TypeConfig['items']>; lists: Lists; onSaved: (section: AdminHomeSection) => void }) {
+  const a = useT()
   const { toast } = useUi()
   const [values, setValues] = useState<Values>(() => toValues(item))
   const [isActive, setIsActive] = useState(item.isActive)
   const [saving, setSaving] = useState(false)
-  const dirty = isActive !== item.isActive || config.fields.some((key) => values[key] !== toValues(item)[key])
+  const dirty = isActive !== item.isActive || !sameValues(values, toValues(item), config.fields)
 
   const save = async () => {
-    const error = linkError(values)
+    const error = linkError(values, a)
     if (error) return toast(error, 'error')
     setSaving(true)
     try {
       onSaved(await api<AdminHomeSection>(`/home/items/${item.id}`, { method: 'PATCH', body: { ...toBody(values, config.fields), isActive } }))
-      toast('Saved.')
+      toast(a('Saved.'))
     } catch (caught) {
       toast(errorText(caught), 'error')
     } finally {
@@ -414,7 +444,7 @@ function ItemEditor({ item, config, lists, onSaved }: { item: AdminHomeItem; con
     const form = new FormData()
     form.append('image', file)
     onSaved(await apiUpload<AdminHomeSection>(`/home/items/${item.id}/images/${slot}`, form))
-    toast('Picture saved.')
+    toast(a('Picture saved.'))
   }
   const clear = (slot: Slot) => async () => onSaved(await api<AdminHomeSection>(`/home/items/${item.id}/images/${slot}`, { method: 'DELETE' }))
 
@@ -423,17 +453,17 @@ function ItemEditor({ item, config, lists, onSaved }: { item: AdminHomeItem; con
       <div className={cx('grid gap-6', config.images && (config.images.length > 1 ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : 'md:grid-cols-[minmax(0,1fr)_180px]'))}>
         <div className="flex flex-col gap-4">
           <Fields fields={config.fields} labels={config.labels} values={values} onChange={setValues} lists={lists} idPrefix={`i${item.id}`} />
-          <Toggle checked={isActive} onChange={setIsActive} label="Visible on the website" />
+          <Toggle checked={isActive} onChange={setIsActive} label={a('Visible on the website')} />
           <div>
             <Button variant="primary" size="sm" onClick={() => void save()} loading={saving} disabled={!dirty}>
-              {dirty ? 'Save' : 'Saved'}
+              {dirty ? a('Save') : a('Saved')}
             </Button>
           </div>
         </div>
         {config.images && (
           <div className={cx('grid gap-4', config.images.length > 1 && 'sm:grid-cols-2')}>
-            <ImagePicker label={config.images.length > 1 ? 'Left picture' : 'Picture'} url={item.image?.url} onUpload={upload('primary')} onRemove={clear('primary')} />
-            {config.images.includes('secondary') && <ImagePicker label="Right picture (optional)" url={item.secondaryImage?.url} onUpload={upload('secondary')} onRemove={clear('secondary')} />}
+            <ImagePicker label={config.images.length > 1 ? a('Left picture') : a('Picture')} url={item.image?.url} onUpload={upload('primary')} onRemove={clear('primary')} />
+            {config.images.includes('secondary') && <ImagePicker label={a('Right picture (optional)')} url={item.secondaryImage?.url} onUpload={upload('secondary')} onRemove={clear('secondary')} />}
           </div>
         )}
       </div>
@@ -441,26 +471,28 @@ function ItemEditor({ item, config, lists, onSaved }: { item: AdminHomeItem; con
   )
 }
 
-function Fields({ fields, labels, values, onChange, lists, idPrefix }: { fields: FieldKey[]; labels?: Partial<Record<FieldKey, string>>; values: Values; onChange: (values: Values) => void; lists: Lists; idPrefix: string }) {
+function Fields({ fields, labels, values, onChange, lists, idPrefix }: { fields: FieldKey[]; labels?: Partial<Record<FieldKey, AdminKey>>; values: Values; onChange: (values: Values) => void; lists: Lists; idPrefix: string }) {
+  const a = useT()
   const set = (key: FieldKey) => (value: string) => onChange({ ...values, [key]: value })
-  const label = (key: FieldKey) => labels?.[key] ?? FIELD_LABEL[key]
+  const labelKey = (key: FieldKey) => labels?.[key] ?? FIELD_LABEL[key]
+  const label = (key: FieldKey) => a(labelKey(key))
+  const textOf = (key: TextKey): Trio => ({ en: values[key], tk: values[`${key}Tk`], ru: values[`${key}Ru`] })
+  const setText = (key: TextKey) => (value: Trio) => onChange({ ...values, [key]: value.en, [`${key}Tk`]: value.tk, [`${key}Ru`]: value.ru })
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {fields.map((key) => {
         const id = `${idPrefix}-${key}`
         if (key === 'body')
           return (
-            <Field key={key} label={label(key)} htmlFor={id} className="sm:col-span-2" hint="Leave an empty line between paragraphs.">
-              <Textarea id={id} rows={4} maxLength={2000} value={values.body} onChange={(event) => set('body')(event.target.value)} />
-            </Field>
+            <TranslatedField key={key} label={label(key)} id={id} className="sm:col-span-2" multiline rows={4} maxLength={2000} hint={a('Leave an empty line between paragraphs.')} value={textOf('body')} onChange={setText('body')} />
           )
-        if (key === 'eyebrow' && label(key) === 'Icon')
+        if (key === 'eyebrow' && labelKey(key) === 'Icon')
           return (
-            <Field key={key} label="Icon" htmlFor={id}>
+            <Field key={key} label={a('Icon')} htmlFor={id}>
               <Select id={id} value={values.eyebrow} onChange={(event) => set('eyebrow')(event.target.value)}>
                 {ICONS.map((icon) => (
                   <option key={icon.value} value={icon.value}>
-                    {icon.label}
+                    {a(icon.label)}
                   </option>
                 ))}
               </Select>
@@ -468,9 +500,9 @@ function Fields({ fields, labels, values, onChange, lists, idPrefix }: { fields:
           )
         if (key === 'categoryId')
           return (
-            <Field key={key} label={label(key)} htmlFor={id} hint={fields.includes('collectionId') ? 'Used when no collection is chosen.' : undefined}>
+            <Field key={key} label={label(key)} htmlFor={id} hint={fields.includes('collectionId') ? a('Used when no collection is chosen.') : undefined}>
               <Select id={id} value={values.categoryId} onChange={(event) => set('categoryId')(event.target.value)}>
-                <option value="">None</option>
+                <option value="">{a('None')}</option>
                 {lists.categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -481,9 +513,9 @@ function Fields({ fields, labels, values, onChange, lists, idPrefix }: { fields:
           )
         if (key === 'collectionId')
           return (
-            <Field key={key} label={label(key)} htmlFor={id} hint="Manage collections under Catalogue › Collections.">
+            <Field key={key} label={label(key)} htmlFor={id} hint={a('Manage collections under Catalogue › Collections.')}>
               <Select id={id} value={values.collectionId} onChange={(event) => set('collectionId')(event.target.value)}>
-                <option value="">None</option>
+                <option value="">{a('None')}</option>
                 {lists.collections.map((collection) => (
                   <option key={collection.id} value={collection.id}>
                     {collection.name}
@@ -493,11 +525,15 @@ function Fields({ fields, labels, values, onChange, lists, idPrefix }: { fields:
               </Select>
             </Field>
           )
-        if (key === 'linkUrl') return <LinkField key={key} id={id} label={label(key)} value={values.linkUrl} onChange={set('linkUrl')} lists={lists} error={linkError(values)} />
+        if (key === 'linkUrl') return <LinkField key={key} id={id} label={label(key)} value={values.linkUrl} onChange={set('linkUrl')} lists={lists} error={linkError(values, a)} />
         return (
-          <Field key={key} label={label(key)} htmlFor={id}>
-            <Input id={id} maxLength={key === 'title' ? 200 : key === 'eyebrow' ? 100 : 80} value={values[key]} onChange={(event) => set(key)(event.target.value)} />
-          </Field>
+          isText(key) ? (
+            <TranslatedField key={key} label={label(key)} id={id} maxLength={key === 'title' ? 200 : key === 'eyebrow' ? 100 : 80} value={textOf(key)} onChange={setText(key)} />
+          ) : (
+            <Field key={key} label={label(key)} htmlFor={id}>
+              <Input id={id} value={values[key]} onChange={(event) => set(key)(event.target.value)} />
+            </Field>
+          )
         )
       })}
     </div>
@@ -505,19 +541,20 @@ function Fields({ fields, labels, values, onChange, lists, idPrefix }: { fields:
 }
 
 function LinkField({ id, label, value, onChange, lists, error }: { id: string; label: string; value: string; onChange: (value: string) => void; lists: Lists; error?: string }) {
+  const a = useT()
   const options = [
-    { value: '/shop', label: 'All fragrances' },
-    { value: '/#gift', label: 'Gift section on the home page' },
-    ...lists.categories.map((category) => ({ value: `/shop?category=${category.slug}`, label: `Category: ${category.name}` })),
-    ...lists.collections.map((collection) => ({ value: `/shop?collection=${collection.slug}`, label: `Collection: ${collection.name}` })),
+    { value: '/shop', label: a('All fragrances') },
+    { value: '/#gift', label: a('Gift section on the home page') },
+    ...lists.categories.map((category) => ({ value: `/shop?category=${category.slug}`, label: `${a('Category')}: ${category.name}` })),
+    ...lists.collections.map((collection) => ({ value: `/shop?collection=${collection.slug}`, label: `${a('Collection')}: ${collection.name}` })),
   ]
   const [picked, setPicked] = useState('')
   useEffect(() => setPicked(options.some((option) => option.value === value) ? value : ''), [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Field label={label} htmlFor={id} error={error} hint="Pick a page or type an address (e.g. https://instagram.com/…).">
+    <Field label={label} htmlFor={id} error={error} hint={a('Pick a page or type an address (e.g. https://instagram.com/…).')}>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Select aria-label="Choose a page" value={picked} onChange={(event) => event.target.value && onChange(event.target.value)} className="w-full sm:w-44 sm:flex-none">
-          <option value="">Choose a page…</option>
+        <Select aria-label={a('Choose a page')} value={picked} onChange={(event) => event.target.value && onChange(event.target.value)} className="w-full sm:w-44 sm:flex-none">
+          <option value="">{a('Choose a page…')}</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -527,89 +564,5 @@ function LinkField({ id, label, value, onChange, lists, error }: { id: string; l
         <Input id={id} value={value} placeholder="/shop" onChange={(event) => onChange(event.target.value)} />
       </div>
     </Field>
-  )
-}
-
-// ───────────── Top bar messages
-
-function Announcements({ list, onChange }: { list: AdminAnnouncement[]; onChange: (list: AdminAnnouncement[]) => void }) {
-  const { toast, confirm } = useUi()
-  const [text, setText] = useState('')
-  const [adding, setAdding] = useState(false)
-
-  const add = async () => {
-    if (!text.trim()) return
-    setAdding(true)
-    try {
-      const created = await api<AdminAnnouncement>('/home/announcements', { method: 'POST', body: { text: text.trim() } })
-      onChange([...list, created])
-      setText('')
-    } catch (caught) {
-      toast(errorText(caught), 'error')
-    } finally {
-      setAdding(false)
-    }
-  }
-
-  return (
-    <Card title="Top bar messages" description="Short lines that rotate in the bar above the logo.">
-      <ul className="flex flex-col gap-2">
-        {list.map((item) => (
-          <AnnouncementRow
-            key={item.id}
-            item={item}
-            onSaved={(updated) => onChange(list.map((entry) => (entry.id === updated.id ? updated : entry)))}
-            onDelete={async () => {
-              if (!(await confirm({ title: 'Delete this message?', message: item.text, confirmLabel: 'Delete', danger: true }))) return
-              try {
-                await api(`/home/announcements/${item.id}`, { method: 'DELETE' })
-                onChange(list.filter((entry) => entry.id !== item.id))
-              } catch (caught) {
-                toast(errorText(caught), 'error')
-              }
-            }}
-          />
-        ))}
-      </ul>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <Input placeholder="New message, e.g. Free gift label on every order" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && void add()} aria-label="New message" />
-        <Button onClick={() => void add()} loading={adding} disabled={!text.trim()} className="w-full sm:w-auto">
-          Add
-        </Button>
-      </div>
-    </Card>
-  )
-}
-
-function AnnouncementRow({ item, onSaved, onDelete }: { item: AdminAnnouncement; onSaved: (item: AdminAnnouncement) => void; onDelete: () => void }) {
-  const { toast } = useUi()
-  const [text, setText] = useState(item.text)
-  const [linkUrl, setLinkUrl] = useState(item.linkUrl ?? '')
-  const dirty = text !== item.text || linkUrl !== (item.linkUrl ?? '')
-
-  const save = async (patch: Partial<AdminAnnouncement>) => {
-    if (patch.linkUrl && !SAFE_LINK.test(patch.linkUrl)) return toast('Links start with “/” or https://.', 'error')
-    try {
-      onSaved(await api<AdminAnnouncement>(`/home/announcements/${item.id}`, { method: 'PATCH', body: patch }))
-      toast('Saved.')
-    } catch (caught) {
-      toast(errorText(caught), 'error')
-    }
-  }
-
-  return (
-    <li className="flex flex-col gap-2 rounded-xl border border-stone-200 p-3 sm:flex-row sm:items-center sm:rounded-none sm:border-0 sm:p-0">
-      <Input value={text} maxLength={200} onChange={(event) => setText(event.target.value)} aria-label="Message" className="sm:flex-[2]" />
-      <Input value={linkUrl} placeholder="Link (optional)" onChange={(event) => setLinkUrl(event.target.value)} aria-label="Link" className="sm:flex-1" />
-      <div className="flex items-center justify-between gap-2 pt-1 sm:contents">
-        <Toggle checked={item.isActive} onChange={(isActive) => void save({ isActive })} label="" />
-        <div className="flex items-center gap-1 sm:contents">
-          <Button size="sm" variant={dirty ? 'primary' : 'ghost'} disabled={!dirty || !text.trim()} onClick={() => void save({ text: text.trim(), linkUrl: linkUrl.trim() || null })}>
-            Save
-          </Button>
-          <IconButton label="Delete message" icon="trash" onClick={onDelete} />
-        </div>
-      </div>
-    </li>
   )
 }

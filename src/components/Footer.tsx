@@ -1,3 +1,4 @@
+import { LangSwitch, useI18n } from '../i18n'
 import { Link } from '../lib/router'
 import { useSite } from '../state/site'
 import { Icon } from './Icon'
@@ -7,52 +8,55 @@ const INSTAGRAM = 'https://www.instagram.com/gladius_fragrance/'
 
 export function Footer() {
   const { categories, collections } = useSite()
+  const { t, tr } = useI18n()
+  const f = t.footer
   return (
     <footer className="footer">
       <div className="ctn footer-main">
         <LogoStack className="footer-logo" />
         <div className="foot">
-          <nav aria-label="Shop">
-            <span className="ttl foot-title">Shop</span>
-            <Link to="/shop">All fragrances</Link>
+          <nav aria-label={f.shop}>
+            <span className="ttl foot-title">{f.shop}</span>
+            <Link to="/shop">{f.allFragrances}</Link>
             {categories.map((category) => (
               <Link key={category.id} to={`/shop?category=${category.slug}`}>
-                {category.name}
+                {tr(category, 'name')}
               </Link>
             ))}
             {collections.map((collection) => (
               <Link key={collection.id} to={`/shop?collection=${collection.slug}`}>
-                {collection.name}
+                {tr(collection, 'name')}
               </Link>
             ))}
           </nav>
-          <nav aria-label="Client services">
-            <span className="ttl foot-title">Client Services</span>
-            <Link to="/#gift">Gift wrapping</Link>
-            <Link to="/account">Order status</Link>
+          <nav aria-label={f.clientServices}>
+            <span className="ttl foot-title">{f.clientServices}</span>
+            <Link to="/#gift">{f.giftWrapping}</Link>
+            <Link to="/account">{f.orderStatus}</Link>
             <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
-              Contact us
+              {t.common.contactUs}
             </a>
           </nav>
-          <nav aria-label="Account">
-            <span className="ttl foot-title">Account</span>
-            <Link to="/account">Sign in / My orders</Link>
-            <Link to="/shop?saved=1">Saved fragrances</Link>
-            <Link to="/checkout">Checkout</Link>
+          <nav aria-label={f.account}>
+            <span className="ttl foot-title">{f.account}</span>
+            <Link to="/account">{f.signInOrders}</Link>
+            <Link to="/shop?saved=1">{f.savedFragrances}</Link>
+            <Link to="/checkout">{f.checkout}</Link>
           </nav>
           <div>
-            <span className="ttl foot-title">Follow Us</span>
+            <span className="ttl foot-title">{f.followUs}</span>
             <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
               <Icon name="instagram" size={16} />
               @gladius_fragrance
             </a>
-            <p className="ttl foot-quote">Silent elegance, unforgettable presence.</p>
+            <p className="ttl foot-quote">{t.meta.quote}</p>
           </div>
         </div>
       </div>
       <div className="ctn footer-bottom">
         <span>© {new Date().getFullYear()} Gladius Fragrance</span>
-        <span>Prices in TMT</span>
+        <LangSwitch />
+        <span>{f.prices}</span>
       </div>
     </footer>
   )

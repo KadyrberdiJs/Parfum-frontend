@@ -1,6 +1,9 @@
+import { getLocale } from '../i18n'
 import type { OrderStatus } from '../lib/types'
+import type { AdminKey } from './i18n'
 
-export const ORDER_STATUS: Record<OrderStatus, { label: string; tone: 'amber' | 'blue' | 'green' | 'neutral' }> = {
+// Labels are admin text keys: show them with a(ORDER_STATUS[status].label).
+export const ORDER_STATUS: Record<OrderStatus, { label: AdminKey; tone: 'amber' | 'blue' | 'green' | 'neutral' }> = {
   PENDING: { label: 'Awaiting call', tone: 'amber' },
   CONFIRMED: { label: 'Confirmed', tone: 'blue' },
   COMPLETED: { label: 'Completed', tone: 'green' },
@@ -12,12 +15,22 @@ export function tmt(value: string | number) {
   return `${amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} TMT`
 }
 
+// Browsers ship little Turkmen date data, so Turkmen months are spelled out here.
+const TK_MONTHS = ['ýan', 'few', 'mar', 'apr', 'maý', 'iýun', 'iýul', 'awg', 'sen', 'okt', 'noý', 'dek']
+const pad = (n: number) => String(n).padStart(2, '0')
+
 export function dateTime(iso: string) {
-  return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const date = new Date(iso)
+  const locale = getLocale()
+  if (locale === 'tk') return `${date.getDate()} ${TK_MONTHS[date.getMonth()]}, ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return date.toLocaleString(locale === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = new Date(iso)
+  const locale = getLocale()
+  if (locale === 'tk') return `${date.getDate()} ${TK_MONTHS[date.getMonth()]} ${date.getFullYear()}`
+  return date.toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export const LOW_STOCK_ML = 60

@@ -1,4 +1,4 @@
-import type { HomeSectionType, Image, OrderStatus } from '../lib/types'
+import type { HomeSectionType, Image, OrderStatus, Translated } from '../lib/types'
 
 export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'CASHIER' | 'COURIER' | 'CUSTOMER'
 
@@ -52,7 +52,7 @@ export type AdminOrder = {
   items: Array<{ id: number; productId: number; productName: string; brand: string | null; imageUrl: string | null; sku: string | null; ml: number; quantity: number; unitPrice: string; lineTotal: string }>
 }
 
-export type AdminCategory = { id: number; name: string; slug: string; description: string | null; parentId: number | null; children?: AdminCategory[] }
+export type AdminCategory = { id: number; name: string; slug: string; description: string | null; parentId: number | null; children?: AdminCategory[] } & Translated<'name' | 'description'>
 
 export type AdminCollection = {
   id: number
@@ -62,9 +62,9 @@ export type AdminCollection = {
   isActive: boolean
   _count: { products: number }
   products?: Array<{ productId: number; position: number }>
-}
+} & Translated<'name' | 'description'>
 
-export type AdminGiftPackage = { id: number; name: string; description: string | null; price: string; position: number; isActive: boolean; image: Image | null }
+export type AdminGiftPackage = { id: number; name: string; description: string | null; price: string; position: number; isActive: boolean; image: Image | null } & Translated<'name' | 'description'>
 
 export type Shop = { id: number; name: string; slug: string; status: string }
 
@@ -86,7 +86,7 @@ export type AdminHomeItem = {
   collection: Target
   image: Image | null
   secondaryImage: Image | null
-}
+} & Translated<'eyebrow' | 'title' | 'body' | 'linkLabel'>
 
 export type AdminHomeSection = Omit<AdminHomeItem, 'sectionId' | 'secondaryImage'> & { type: HomeSectionType; items: AdminHomeItem[] }
 

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { getMessages } from '../i18n'
 import { api, ApiError } from '../lib/api'
 import type { Cart } from '../lib/types'
 
@@ -22,16 +23,15 @@ type CartValue = {
 const CartContext = createContext<CartValue | null>(null)
 
 function describe(error: unknown) {
+  const t = getMessages()
   if (error instanceof ApiError) {
     const data = error.data as { code?: string; remainingToAddMl?: number } | null
     if (data?.code === 'CART_AVAILABILITY_CONFLICT') {
-      return data.remainingToAddMl
-        ? `Only ${data.remainingToAddMl} ml left to add for this fragrance.`
-        : 'This fragrance is no longer available in that amount.'
+      return data.remainingToAddMl ? t.errors.cartOnlyLeft(data.remainingToAddMl) : t.errors.cartUnavailable
     }
     return error.message
   }
-  return 'Could not update your bag. Please try again.'
+  return t.errors.cartUpdate
 }
 
 export function CartProvider({ children, version }: { children: ReactNode; version: number }) {

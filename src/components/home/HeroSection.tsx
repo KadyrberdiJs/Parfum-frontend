@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useI18n } from '../../i18n'
 import { SmartLink } from '../../lib/router'
 import type { HomeSection } from '../../lib/types'
 import { Icon } from '../Icon'
@@ -7,6 +8,7 @@ const SLIDE_MS = 6500
 
 // Boxed hero: slides fade into each other; each slide shows one or two pictures and a caption box.
 export function HeroSection({ section, priority }: { section: HomeSection; priority: boolean }) {
+  const { t, tr } = useI18n()
   const slides = section.items.filter((item) => item.image)
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -21,7 +23,7 @@ export function HeroSection({ section, priority }: { section: HomeSection; prior
   const current = slides[index % slides.length]
 
   return (
-    <section className="ctn hero-ctn" aria-roledescription="carousel" aria-label={section.title ?? 'Featured'}>
+    <section className="ctn hero-ctn" aria-roledescription="carousel" aria-label={tr(section, 'title') ?? t.home.featured}>
       <div className="hero">
         <div className="hero-stage">
           {slides.map((slide, slideIndex) => (
@@ -30,7 +32,7 @@ export function HeroSection({ section, priority }: { section: HomeSection; prior
                 <img
                   className="kb"
                   src={slide.image!.url}
-                  alt={slide.title ?? ''}
+                  alt={tr(slide, 'title') ?? ''}
                   fetchPriority={priority && slideIndex === 0 ? 'high' : undefined}
                   loading={slideIndex === 0 ? undefined : 'lazy'}
                   decoding="async"
@@ -41,27 +43,27 @@ export function HeroSection({ section, priority }: { section: HomeSection; prior
           ))}
           {slides.length > 1 && (
             <div className="hero-ctrl">
-              <button className="hc-btn" aria-label={paused ? 'Play slideshow' : 'Pause slideshow'} onClick={() => setPaused((value) => !value)}>
+              <button className="hc-btn" aria-label={paused ? t.home.playSlideshow : t.home.pauseSlideshow} onClick={() => setPaused((value) => !value)}>
                 <Icon name={paused ? 'play' : 'pause'} size={12} />
               </button>
-              <div className="dashes" role="group" aria-label="Slides">
+              <div className="dashes" role="group" aria-label={t.home.slides}>
                 {slides.map((slide, slideIndex) => (
-                  <button key={slide.id} className={`dash${slideIndex === index ? ' on' : ''}`} aria-label={`Show slide ${slideIndex + 1}`} aria-pressed={slideIndex === index} onClick={() => setIndex(slideIndex)} />
+                  <button key={slide.id} className={`dash${slideIndex === index ? ' on' : ''}`} aria-label={t.home.showSlide(slideIndex + 1)} aria-pressed={slideIndex === index} onClick={() => setIndex(slideIndex)} />
                 ))}
               </div>
             </div>
           )}
         </div>
         <div className="cap-box" key={current.id}>
-          {current.eyebrow && <span className="cap-over">{current.eyebrow}</span>}
-          {current.title && (
+          {tr(current, 'eyebrow') && <span className="cap-over">{tr(current, 'eyebrow')}</span>}
+          {tr(current, 'title') && (
             <h1 className="ttl cap-title" aria-live="polite">
-              {current.title}
+              {tr(current, 'title')}
             </h1>
           )}
           {current.linkUrl && (
             <SmartLink to={current.linkUrl} className="dlink">
-              – {current.linkLabel || 'Discover More'} –
+              – {tr(current, 'linkLabel') || t.common.discoverMore} –
             </SmartLink>
           )}
         </div>
