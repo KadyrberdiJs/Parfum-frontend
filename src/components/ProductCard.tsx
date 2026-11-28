@@ -1,4 +1,4 @@
-import { fromPrice, isSoldOut, perMlLabel } from '../lib/format'
+import { isSoldOut, priceLabel } from '../lib/format'
 import { Link } from '../lib/router'
 import type { Product } from '../lib/types'
 import { RefillBottle } from './RefillBottle'
@@ -9,7 +9,7 @@ export function ProductCard({ product, showPrice = false }: { product: Product; 
   const soldOut = isSoldOut(product)
   return (
     <article className="pc-wrap">
-      <Link to={`/products/${product.slug}`} className="pc" aria-label={`${product.name}${product.brand ? ` by ${product.brand}` : ''}, ${fromPrice(product)}`}>
+      <Link to={`/products/${product.slug}`} className="pc" aria-label={`${product.name}${product.brand ? ` by ${product.brand}` : ''}, ${priceLabel(product)}`}>
         <div className={`pc-img${second ? ' has-hover' : ''}`}>
           {first ? (
             <img className="pc-a pc-photo" src={first.url} alt="" loading="lazy" />
@@ -24,9 +24,7 @@ export function ProductCard({ product, showPrice = false }: { product: Product; 
         <span className="pc-name">{product.name}</span>
         {product.brand && <span className="pc-sub">{product.brand}</span>}
         {showPrice && (
-          <span className="pc-price">
-            {fromPrice(product)} · {perMlLabel(product)}
-          </span>
+          <span className="pc-price">{priceLabel(product)}</span>
         )}
       </Link>
     </article>

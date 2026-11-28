@@ -107,24 +107,32 @@ export function ShopPage() {
       </div>
 
       <div className="toolbar">
-        <div className="chips" role="group" aria-label="Filter">
-          <button className={`chip${!category && !collection && !savedOnly ? ' on' : ''}`} onClick={() => setParams({ category: null, collection: null, saved: null })}>
-            All
-          </button>
-          {categories.map((item) => (
-            <button key={item.id} className={`chip${category === item.slug ? ' on' : ''}`} aria-pressed={category === item.slug} onClick={() => setParams({ category: item.slug, saved: null })}>
-              {item.name}
+        {/* Collections refine the category, so they are set apart: after a divider on desktop, on their own
+            row on mobile, and drawn as rounded pills. */}
+        <div className="chips">
+          <div className="chip-row" role="group" aria-label="Category">
+            <button className={`chip${!category && !collection && !savedOnly ? ' on' : ''}`} onClick={() => setParams({ category: null, collection: null, saved: null })}>
+              All
             </button>
-          ))}
-          {collections.map((item) => (
-            <button key={item.id} className={`chip${collection === item.slug ? ' on' : ''}`} aria-pressed={collection === item.slug} onClick={() => setParams({ collection: collection === item.slug ? null : item.slug, saved: null })}>
-              {item.name}
-            </button>
-          ))}
-          {saved.ids.length > 0 && (
-            <button className={`chip${savedOnly ? ' on' : ''}`} aria-pressed={savedOnly} onClick={() => setParams({ saved: savedOnly ? null : '1', category: null, collection: null })}>
-              Saved ({saved.ids.length})
-            </button>
+            {categories.map((item) => (
+              <button key={item.id} className={`chip${category === item.slug ? ' on' : ''}`} aria-pressed={category === item.slug} onClick={() => setParams({ category: item.slug, saved: null })}>
+                {item.name}
+              </button>
+            ))}
+          </div>
+          {(collections.length > 0 || saved.ids.length > 0) && (
+            <div className="chip-row chip-row-col" role="group" aria-label="Collections">
+              {collections.map((item) => (
+                <button key={item.id} className={`chip chip-col${collection === item.slug ? ' on' : ''}`} aria-pressed={collection === item.slug} onClick={() => setParams({ collection: collection === item.slug ? null : item.slug, saved: null })}>
+                  {item.name}
+                </button>
+              ))}
+              {saved.ids.length > 0 && (
+                <button className={`chip chip-col${savedOnly ? ' on' : ''}`} aria-pressed={savedOnly} onClick={() => setParams({ saved: savedOnly ? null : '1', category: null, collection: null })}>
+                  Saved ({saved.ids.length})
+                </button>
+              )}
+            </div>
           )}
         </div>
         <div className="toolbar-right">

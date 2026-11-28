@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon'
 import { ProductCard } from '../components/ProductCard'
 import { RefillBottle } from '../components/RefillBottle'
 import { api, ApiError } from '../lib/api'
-import { bottleDetail, bottleName, money, pricePerMl } from '../lib/format'
+import { bottleDetail, bottleName, money } from '../lib/format'
 import { Link } from '../lib/router'
 import type { Product } from '../lib/types'
 import { useCart } from '../state/cart'
@@ -101,7 +101,6 @@ function ProductDetail({ product }: { product: Product }) {
   const selected = variants.find((variant) => variant.id === selectedId) ?? defaultVariant
   const soldOut = variants.every((variant) => !variant.available)
   const left = product.stockMl - inCartMl
-  const perMl = pricePerMl(variants[0])
   const isSaved = saved.has(product.id)
   const description = product.description ?? ''
   const cut = description.lastIndexOf(' ', 110)
@@ -226,7 +225,6 @@ function ProductDetail({ product }: { product: Product }) {
           </div>
           <div className="desk pi-price">
             <span>{selected ? money(selected.price) : ''}</span>
-            {perMl !== null && <span className="muted small">· {money(perMl)} per ml</span>}
           </div>
           <hr className="rule" />
 

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, SmartLink, useRouter } from '../lib/router'
+import { useEffect, useMemo } from 'react'
+import { Link, useRouter } from '../lib/router'
 import { useAuth } from '../state/auth'
 import { useCart } from '../state/cart'
 import { useSaved } from '../state/saved'
@@ -7,36 +7,6 @@ import { useSite } from '../state/site'
 import { Icon } from './Icon'
 import { LogoRow } from './Logo'
 import { buildNav, type NavItem } from './navigation'
-
-const FALLBACK_MESSAGES = [{ id: 0, text: 'Original fragrances, refilled by the millilitre', linkUrl: null }]
-
-function AnnouncementBar() {
-  const { home } = useSite()
-  const messages = home?.announcements.length ? home.announcements : FALLBACK_MESSAGES
-  const [index, setIndex] = useState(0)
-
-  useEffect(() => {
-    if (messages.length < 2) return
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % messages.length), 6500)
-    return () => window.clearInterval(timer)
-  }, [messages.length])
-
-  const message = messages[index % messages.length]
-  const step = (delta: number) => setIndex((current) => (current + delta + messages.length) % messages.length)
-  return (
-    <div className="bar">
-      <button className="bar-arrow" aria-label="Previous message" onClick={() => step(-1)}>
-        <Icon name="left" size={14} />
-      </button>
-      <p key={message.id} aria-live="polite">
-        {message.linkUrl ? <SmartLink to={message.linkUrl}>{message.text}</SmartLink> : message.text}
-      </p>
-      <button className="bar-arrow" aria-label="Next message" onClick={() => step(1)}>
-        <Icon name="right" size={14} />
-      </button>
-    </div>
-  )
-}
 
 function useNav() {
   const { categories, collections } = useSite()
@@ -56,7 +26,6 @@ export function Header({ onSearch, onMenu }: { onSearch: () => void; onMenu: () 
 
   return (
     <>
-      <AnnouncementBar />
       <header className="logo-row">
         <div className="lr-left">
           <button className="icon-btn mob" aria-label="Open menu" onClick={onMenu}>

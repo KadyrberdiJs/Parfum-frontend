@@ -10,19 +10,12 @@ export function cheapestVariant(product: Product): Variant | undefined {
   return [...product.variants].sort((a, b) => Number(a.price) - Number(b.price))[0]
 }
 
-export function pricePerMl(variant: Variant | undefined) {
-  if (!variant) return null
-  return Math.round((Number(variant.price) / variant.ml) * 100) / 100
-}
-
-export function fromPrice(product: Product) {
+// The price shown in listings: the 10 ml refill, or the cheapest size when a product has no 10 ml.
+export function priceLabel(product: Product) {
+  const tenMl = product.variants.find((variant) => variant.ml === 10)
+  if (tenMl) return `${money(tenMl.price)} / 10 ml`
   const cheapest = cheapestVariant(product)
   return cheapest ? `From ${money(cheapest.price)}` : ''
-}
-
-export function perMlLabel(product: Product) {
-  const perMl = pricePerMl(product.variants[0])
-  return perMl === null ? '' : `${money(perMl)} / ml`
 }
 
 // The Gladius bottle each size is refilled into.

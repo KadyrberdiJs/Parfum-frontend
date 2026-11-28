@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
-import { fromPrice } from '../lib/format'
+import { priceLabel } from '../lib/format'
 import { Link, useRouter } from '../lib/router'
 import type { Product } from '../lib/types'
 import { Icon } from './Icon'
@@ -171,7 +171,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                     <span>{product.name}</span>
                     <span className="acc small">{product.brand}</span>
                   </span>
-                  <span className="muted small">{fromPrice(product)}</span>
+                  <span className="muted small">{priceLabel(product)}</span>
                 </Link>
               ))}
               {results.length > 0 && (
