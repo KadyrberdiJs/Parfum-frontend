@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n'
 import { bottleName } from '../../lib/format'
 import type { Image } from '../../lib/types'
 import { Link, useRouter } from '../../lib/router'
-import { shortDate, tmt } from '../format'
+import { flattenCategories, shortDate, tmt } from '../format'
 import type { AdminCategory, AdminProduct, Shop, StockMovement } from '../types'
 import { Badge, Button, Card, errorText, ErrorNote, Field, IconButton, Input, Loading, PageHeader, Select, Spinner, Textarea, Toggle, slugify, useApi, useUi } from '../ui'
 import { useT, type AdminKey, type AdminT } from '../i18n'
@@ -36,10 +36,6 @@ function filterValidImages(files: FileList | null, toast: (message: string, tone
     valid.push(file)
   }
   return valid
-}
-
-function flattenCategories(list: AdminCategory[]): AdminCategory[] {
-  return list.flatMap((category) => [category, ...(category.children ?? []).map((child) => ({ ...child, name: `${category.name} › ${child.name}` }))])
 }
 
 export function ProductEditorPage({ productId }: { productId: number | null }) {

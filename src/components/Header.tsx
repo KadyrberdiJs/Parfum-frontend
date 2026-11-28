@@ -68,7 +68,7 @@ export function Header({ onSearch, onMenu }: { onSearch: () => void; onMenu: () 
           </nav>
           <div className="nav-icons">
             <LangSwitch className="nav-lang" />
-            <Link to="/account" className="icon-btn" aria-label={user ? t.nav.myAccount : t.nav.signIn}>
+            <Link to="/account" className="icon-btn" aria-label={user ? t.nav.myAccount : t.nav.myOrders}>
               <Icon name="user" />
             </Link>
             <Link to="/shop?saved=1" className="icon-btn" aria-label={t.nav.savedAria(saved.ids.length)}>
@@ -118,7 +118,7 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
           <div className="menu-extra">
             <Link to="/account" onClick={onClose}>
               <Icon name="user" />
-              {user ? t.nav.myAccount : t.nav.signIn}
+              {user ? t.nav.myAccount : t.nav.myOrders}
             </Link>
             <Link to="/shop?saved=1" onClick={onClose}>
               <Icon name="bookmark" />

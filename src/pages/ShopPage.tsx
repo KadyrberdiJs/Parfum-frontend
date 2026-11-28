@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { ProductCard, ProductGridSkeleton } from '../components/ProductCard'
 import { useI18n } from '../i18n'
 import { api } from '../lib/api'
 import { Link, useSearchParams } from '../lib/router'
 import type { Product } from '../lib/types'
+import { useLoadOnScroll } from '../lib/useLoadOnScroll'
 import { useSaved } from '../state/saved'
 import { useSite } from '../state/site'
 
@@ -29,13 +30,14 @@ export function ShopPage() {
   const savedOnly = params.get('saved') === '1'
 
   const [products, setProducts] = useState<Product[] | null>(null)
-  const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState(false)
   const [error, setError] = useState(false)
   const [reloadVersion, setReloadVersion] = useState(0)
   const [searchText, setSearchText] = useState(q)
+  const listEndRef = useRef<HTMLDivElement>(null)
+  const loadMoreControllerRef = useRef<AbortController | null>(null)
 
   const savedKey = saved.ids.join(',')
   const filters = new URLSearchParams()
@@ -51,10 +53,10 @@ export function ShopPage() {
 
   useEffect(() => {
     const controller = new AbortController()
+    loadMoreControllerRef.current?.abort()
     setProducts(null)
     setError(false)
     setLoadMoreError(false)
-    setPage(1)
     if (savedOnly && !savedKey) {
       setProducts([])
       setHasMore(false)
@@ -71,20 +73,25 @@ export function ShopPage() {
     return () => controller.abort()
   }, [filterKey, savedOnly, savedKey, reloadVersion])
 
-  const loadMore = async () => {
+  // More is only loaded after a full page, so the loaded count is always a whole number of pages.
+  const nextPage = (products?.length ?? 0) / PAGE_SIZE + 1
+  const loadMore = useCallback(async () => {
+    const controller = new AbortController()
+    loadMoreControllerRef.current = controller
     setLoadingMore(true)
-    setLoadMoreError(false)
     try {
-      const next = await api<Product[]>(`/products?${filterKey}&page=${page + 1}`)
+      const next = await api<Product[]>(`/products?${filterKey}&page=${nextPage}`, { signal: controller.signal })
       setProducts((current) => [...(current ?? []), ...next])
       setHasMore(next.length === PAGE_SIZE)
-      setPage(page + 1)
     } catch {
-      setLoadMoreError(true)
+      if (!controller.signal.aborted) setLoadMoreError(true)
     } finally {
       setLoadingMore(false)
     }
-  }
+  }, [filterKey, nextPage])
+
+  const loadNextPage = useCallback(() => void loadMore(), [loadMore])
+  useLoadOnScroll(listEndRef, products !== null && hasMore && !loadingMore && !loadMoreError, loadNextPage)
 
   const categoryInfo = categories.find((item) => item.slug === category)
   const collectionInfo = collections.find((item) => item.slug === collection)
@@ -181,11 +188,16 @@ export function ShopPage() {
       )}
       {!error && <div className="g4">{products ? products.map((product) => <ProductCard key={product.id} product={product} showPrice />) : <ProductGridSkeleton count={8} />}</div>}
       {hasMore && (
-        <div className="intro more">
-          {loadMoreError && <p className="err small mb-3">{s.loadMoreError}</p>}
-          <button className="btn-out" onClick={loadMore} disabled={loadingMore}>
-            {loadingMore ? s.loading : s.loadMore}
-          </button>
+        <div ref={listEndRef} className="intro more">
+          {loadingMore && <p className="muted">{s.loading}</p>}
+          {loadMoreError && (
+            <>
+              <p className="err small mb-3">{s.loadMoreError}</p>
+              <button className="btn-out" onClick={() => setLoadMoreError(false)}>
+                {s.loadMore}
+              </button>
+            </>
+          )}
         </div>
       )}
     </section>

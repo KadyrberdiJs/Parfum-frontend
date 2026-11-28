@@ -1,6 +1,7 @@
 import { getLocale } from '../i18n'
 import type { OrderStatus } from '../lib/types'
 import type { AdminKey } from './i18n'
+import type { AdminCategory } from './types'
 
 // Labels are admin text keys: show them with a(ORDER_STATUS[status].label).
 export const ORDER_STATUS: Record<OrderStatus, { label: AdminKey; tone: 'amber' | 'blue' | 'green' | 'neutral' }> = {
@@ -34,3 +35,7 @@ export function shortDate(iso: string) {
 }
 
 export const LOW_STOCK_ML = 60
+
+export function flattenCategories(list: AdminCategory[]): AdminCategory[] {
+  return list.flatMap((category) => [category, ...(category.children ?? []).map((child) => ({ ...child, name: `${category.name} › ${child.name}` }))])
+}

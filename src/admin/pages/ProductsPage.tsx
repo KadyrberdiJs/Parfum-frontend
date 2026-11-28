@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefillBottle } from '../../components/RefillBottle'
 import { api } from '../../lib/api'
 import { Link, useRouter, useSearchParams } from '../../lib/router'
-import { LOW_STOCK_ML, tmt } from '../format'
-import type { AdminProduct } from '../types'
+import { useLoadOnScroll } from '../../lib/useLoadOnScroll'
+import { flattenCategories, LOW_STOCK_ML, tmt } from '../format'
+import type { AdminCategory, AdminCollection, AdminProduct } from '../types'
 import type { AdminKey } from '../i18n'
-import { Badge, Button, Card, cx, EmptyState, errorText, ErrorNote, Input, Loading, PageHeader, useUi } from '../ui'
+import { Badge, Button, Card, cx, EmptyState, errorText, ErrorNote, Input, Loading, PageHeader, Select, Spinner, useApi, useUi } from '../ui'
 import { useT } from '../i18n'
 
 const PAGE = 50
@@ -16,27 +17,44 @@ const FILTERS: Array<{ value: string; label: AdminKey }> = [
   { value: 'low', label: 'Running low' },
 ]
 
+function buildListQuery(categoryId: string, collectionId: string) {
+  const query = new URLSearchParams({ limit: String(PAGE) })
+  if (categoryId) query.set('categoryId', categoryId)
+  if (collectionId) query.set('collectionId', collectionId)
+  return query.toString()
+}
+
 export function ProductsPage() {
   const a = useT()
   const { navigate } = useRouter()
   const { toast } = useUi()
   const [params, setParams] = useSearchParams()
   const filter = params.get('stock') ?? ''
+  const selectedCategory = params.get('category') ?? ''
+  const categories = useApi<AdminCategory[]>('/categories?limit=100')
+  const categoryOptions = flattenCategories(categories.data ?? [])
+  const selectedCollection = params.get('collection') ?? ''
+  const collections = useApi<AdminCollection[]>('/collections/manage')
+  const listQuery = buildListQuery(selectedCategory, selectedCollection)
   const [data, setData] = useState<AdminProduct[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [hasLoadMoreFailed, setHasLoadMoreFailed] = useState(false)
   const [version, setVersion] = useState(0)
   const [search, setSearch] = useState('')
+  const listEndRef = useRef<HTMLDivElement>(null)
+  const loadMoreControllerRef = useRef<AbortController | null>(null)
+  const lastProductId = data?.at(-1)?.id
 
   useEffect(() => {
     const controller = new AbortController()
+    loadMoreControllerRef.current?.abort()
     setLoading(true)
     setError(null)
-    setPage(1)
-    api<AdminProduct[]>(`/products/manage?limit=${PAGE}&page=1`, { signal: controller.signal })
+    setHasLoadMoreFailed(false)
+    api<AdminProduct[]>(`/products/manage?${listQuery}`, { signal: controller.signal })
       .then((list) => {
         setData(list)
         setHasMore(list.length === PAGE)
@@ -48,21 +66,32 @@ export function ProductsPage() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [version])
+  }, [version, listQuery])
 
-  const loadMore = async () => {
-    setLoadingMore(true)
-    try {
-      const next = await api<AdminProduct[]>(`/products/manage?limit=${PAGE}&page=${page + 1}`)
-      setData((current) => [...(current ?? []), ...next])
-      setHasMore(next.length === PAGE)
-      setPage(page + 1)
-    } catch (caught) {
-      toast(errorText(caught), 'error')
-    } finally {
-      setLoadingMore(false)
-    }
-  }
+  const loadMoreAfter = useCallback(
+    async (cursor: number) => {
+      const controller = new AbortController()
+      loadMoreControllerRef.current = controller
+      setLoadingMore(true)
+      try {
+        const next = await api<AdminProduct[]>(`/products/manage?${listQuery}&cursor=${cursor}`, { signal: controller.signal })
+        setData((current) => [...(current ?? []), ...next])
+        setHasMore(next.length === PAGE)
+      } catch (caught) {
+        if (controller.signal.aborted) return
+        setHasLoadMoreFailed(true)
+        toast(errorText(caught), 'error')
+      } finally {
+        setLoadingMore(false)
+      }
+    },
+    [listQuery, toast],
+  )
+
+  const loadNextPage = useCallback(() => {
+    if (lastProductId !== undefined) void loadMoreAfter(lastProductId)
+  }, [lastProductId, loadMoreAfter])
+  useLoadOnScroll(listEndRef, !loading && hasMore && !loadingMore && !hasLoadMoreFailed, loadNextPage)
 
   const reload = () => setVersion((value) => value + 1)
 
@@ -93,7 +122,25 @@ export function ProductsPage() {
             </button>
           ))}
         </div>
-        <Input type="search" placeholder={a('Search name or house')} value={search} onChange={(event) => setSearch(event.target.value)} className="w-full sm:w-72" aria-label={a('Search products')} />
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+          <Select value={selectedCategory} onChange={(event) => setParams({ category: event.target.value || null })} className="w-full sm:w-56" aria-label={a('Filter by category')}>
+            <option value="">{a('All categories')}</option>
+            {categoryOptions.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Select>
+          <Select value={selectedCollection} onChange={(event) => setParams({ collection: event.target.value || null })} className="w-full sm:w-56" aria-label={a('Filter by collection')}>
+            <option value="">{a('All collections')}</option>
+            {(collections.data ?? []).map((collection) => (
+              <option key={collection.id} value={collection.id}>
+                {collection.name}
+              </option>
+            ))}
+          </Select>
+          <Input type="search" placeholder={a('Search name or house')} value={search} onChange={(event) => setSearch(event.target.value)} className="w-full sm:w-72" aria-label={a('Search products')} />
+        </div>
       </div>
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
@@ -187,10 +234,14 @@ export function ProductsPage() {
             </>
           )}
           {hasMore && (
-            <div className="border-t border-stone-100 p-3 text-center">
-              <Button size="sm" onClick={() => void loadMore()} loading={loadingMore}>
-                {a('Load more')}
-              </Button>
+            <div ref={listEndRef} className="flex justify-center border-t border-stone-100 p-3 text-stone-500">
+              {hasLoadMoreFailed ? (
+                <Button size="sm" onClick={() => setHasLoadMoreFailed(false)}>
+                  {a('Load more')}
+                </Button>
+              ) : (
+                loadingMore && <Spinner />
+              )}
             </div>
           )}
         </Card>

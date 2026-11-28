@@ -4,11 +4,13 @@ import { getLocale, getMessages } from '../i18n'
 export class ApiError extends Error {
   status: number
   data: unknown
+  messages: string[]
 
-  constructor(message: string, status: number, data: unknown) {
+  constructor(message: string, status: number, data: unknown, messages: string[] = [message]) {
     super(message)
     this.status = status
     this.data = data
+    this.messages = messages
   }
 }
 
@@ -57,7 +59,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 
   const text = await response.text()
   const data: unknown = text ? safeJson(text) : null
-  if (!response.ok) throw new ApiError(errorMessage(data, response.status), response.status, data)
+  if (!response.ok) {
+    const messages = errorMessages(data, response.status)
+    throw new ApiError(messages.join('. '), response.status, data, messages)
+  }
   return data as T
 }
 
@@ -72,7 +77,10 @@ export async function apiUpload<T>(path: string, form: FormData, method: 'POST' 
   }
   const text = await response.text()
   const data: unknown = text ? safeJson(text) : null
-  if (!response.ok) throw new ApiError(errorMessage(data, response.status), response.status, data)
+  if (!response.ok) {
+    const messages = errorMessages(data, response.status)
+    throw new ApiError(messages.join('. '), response.status, data, messages)
+  }
   return data as T
 }
 
@@ -86,12 +94,15 @@ function safeJson(text: string) {
 
 // The API translates its messages (see Accept-Language above). A 5xx may come from a proxy, so it
 // always gets the storefront's own wording.
-function errorMessage(data: unknown, status: number) {
-  if (status >= 500) return getMessages().errors.server
+function errorMessages(data: unknown, status: number): string[] {
+  if (status >= 500) return [getMessages().errors.server]
   if (data && typeof data === 'object' && 'message' in data) {
     const message = (data as { message: unknown }).message
-    if (Array.isArray(message)) return message.join('. ')
-    if (typeof message === 'string') return message
+    if (Array.isArray(message)) {
+      const list = message.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      if (list.length) return list
+    }
+    if (typeof message === 'string' && message.trim()) return [message]
   }
-  return getMessages().errors.request
+  return [getMessages().errors.request]
 }

@@ -89,8 +89,9 @@ export function AuthProvider({ children, onSignedIn }: { children: ReactNode; on
     async (tokens: Tokens) => {
       localStorage.setItem(SESSION_KEY, '1')
       setAccessToken(tokens.accessToken)
-      // Move anything added to the bag as a guest into the account's bag.
+      // Move anything added to the bag or ordered as a guest into the account.
       await api('/cart/merge', { method: 'POST' }).catch(() => undefined)
+      await api('/orders/claim', { method: 'POST' }).catch(() => undefined)
       setUser(await api<User>('/users/me'))
       onSignedIn?.()
     },

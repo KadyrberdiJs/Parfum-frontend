@@ -131,9 +131,11 @@ export type Order = {
   fullName: string
   phone: string
   address: string | null
+  note?: string | null
   fulfillmentType: 'DELIVERY' | 'PICKUP'
   itemsTotal: string
   deliveryFee: string
+  giftPackageId: number | null
   giftFee: string
   giftPackageName: string | null
   giftRecipient: string | null
