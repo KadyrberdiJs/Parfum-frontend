@@ -5,6 +5,8 @@ import { Icon } from './Icon'
 import { LogoStack } from './Logo'
 
 const INSTAGRAM = 'https://www.instagram.com/gladius_fragrance/'
+// The server copies each new build of the customer app here (perfume-mobile, server/).
+const ANDROID_APP = '/downloads/client/gladius-client.apk'
 
 export function Footer() {
   const { categories, collections } = useSite()
@@ -33,6 +35,9 @@ export function Footer() {
             <span className="ttl foot-title">{f.clientServices}</span>
             <Link to="/#gift">{f.giftWrapping}</Link>
             <Link to="/account">{f.orderStatus}</Link>
+            <a href={ANDROID_APP} download>
+              {f.androidApp}
+            </a>
             <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
               {t.common.contactUs}
             </a>

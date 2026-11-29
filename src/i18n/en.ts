@@ -79,6 +79,7 @@ export const en = {
     clientServices: 'Client Services',
     giftWrapping: 'Gift wrapping',
     orderStatus: 'Order status',
+    androidApp: 'Android app',
     account: 'Account',
     signInOrders: 'My orders',
     savedFragrances: 'Saved fragrances',

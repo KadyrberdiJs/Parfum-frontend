@@ -84,6 +84,7 @@ export const ru: Messages = {
     clientServices: 'Клиентский сервис',
     giftWrapping: 'Подарочная упаковка',
     orderStatus: 'Статус заказа',
+    androidApp: 'Приложение для Android',
     account: 'Аккаунт',
     signInOrders: 'Мои заказы',
     savedFragrances: 'Избранные ароматы',

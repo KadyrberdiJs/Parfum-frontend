@@ -80,6 +80,7 @@ export const tk: Messages = {
     clientServices: 'Müşderi hyzmatlary',
     giftWrapping: 'Sowgat gaplamasy',
     orderStatus: 'Sargydyň ýagdaýy',
+    androidApp: 'Android programmasy',
     account: 'Hasap',
     signInOrders: 'Meniň sargytlarym',
     savedFragrances: 'Saklanan atyrlar',
