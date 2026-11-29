@@ -802,7 +802,7 @@ const MOVEMENTS: Record<'REFILL' | 'RETURN' | 'SPILLAGE' | 'CORRECTION_ADD' | 'C
   CORRECTION_REMOVE: { label: 'Correction — remove', sign: -1 },
 }
 
-const MOVEMENT_LABEL: Record<StockMovement['type'], AdminKey> = { REFILL: 'Refill', SALE: 'Sale', RETURN: 'Return', SPILLAGE: 'Spillage', CORRECTION: 'Correction' }
+const MOVEMENT_LABEL: Record<StockMovement['type'], AdminKey> = { REFILL: 'Refill', SALE: 'Sale', RETURN: 'Return', SPILLAGE: 'Spillage', CORRECTION: 'Correction', PURCHASE: 'Purchase', SUPPLIER_RETURN: 'Return to supplier' }
 
 function StockCard({ productId, stockMl, onChange }: { productId: number; stockMl: number; onChange: (stockMl: number) => void }) {
   const a = useT()

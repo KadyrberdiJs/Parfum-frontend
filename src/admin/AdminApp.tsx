@@ -14,6 +14,15 @@ import { LandingPage } from './pages/LandingPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { ProductEditorPage } from './pages/ProductEditorPage'
 import { ProductsPage } from './pages/ProductsPage'
+import { CashPage, CashRegisterPage } from './pages/CashPage'
+import { DebtsPage } from './pages/DebtsPage'
+import { ExpensesPage } from './pages/ExpensesPage'
+import { InvoiceEditorPage } from './pages/InvoiceEditorPage'
+import { InvoicesPage } from './pages/InvoicesPage'
+import { ReturnsPage } from './pages/ReturnsPage'
+import { StockCostPage } from './pages/StockCostPage'
+import { SupplierPage } from './pages/SupplierPage'
+import { SuppliersPage } from './pages/SuppliersPage'
 import { AdminUiProvider, Button, cx, errorText, Field, Input, Loading } from './ui'
 import { useT, type AdminKey } from './i18n'
 
@@ -26,6 +35,18 @@ const NAV: Array<{ group: AdminKey; items: NavEntry[] }> = [
       { to: '/admin', label: 'Overview', icon: 'dashboard', match: (path) => path === '/admin' },
       { to: '/admin/orders', label: 'Orders', icon: 'receipt', match: (path) => path.startsWith('/admin/orders') },
       { to: '/admin/products', label: 'Products', icon: 'bottle', match: (path) => path.startsWith('/admin/products') },
+    ],
+  },
+  {
+    group: 'Money',
+    items: [
+      { to: '/admin/invoices', label: 'Purchases', icon: 'truck', match: (path) => path.startsWith('/admin/invoices') },
+      { to: '/admin/suppliers', label: 'Suppliers', icon: 'user', match: (path) => path.startsWith('/admin/suppliers') },
+      { to: '/admin/cash', label: 'Cash', icon: 'cash', match: (path) => path.startsWith('/admin/cash') },
+      { to: '/admin/expenses', label: 'Expenses', icon: 'wallet', match: (path) => path.startsWith('/admin/expenses') },
+      { to: '/admin/debts', label: 'Debts', icon: 'scale', match: (path) => path.startsWith('/admin/debts') },
+      { to: '/admin/returns', label: 'Returns', icon: 'undo', match: (path) => path.startsWith('/admin/returns') },
+      { to: '/admin/stock-cost', label: 'Stock value', icon: 'chart', match: (path) => path.startsWith('/admin/stock-cost') },
     ],
   },
   {
@@ -147,11 +168,28 @@ function mobileSectionTitle(pathname: string): AdminKey {
   if (path === '/admin/products/new') return 'New product'
   if (matchPath('/admin/products/:id', path)) return 'Edit product'
   if (path.startsWith('/admin/products')) return 'Products'
+  if (path === '/admin/invoices/new') return 'New invoice'
+  if (path.startsWith('/admin/invoices')) return 'Purchases'
+  if (path.startsWith('/admin/suppliers')) return 'Suppliers'
+  if (path.startsWith('/admin/cash')) return 'Cash'
+  if (path.startsWith('/admin/expenses')) return 'Expenses'
+  if (path.startsWith('/admin/debts')) return 'Debts'
+  if (path.startsWith('/admin/returns')) return 'Returns'
+  if (path.startsWith('/admin/stock-cost')) return 'Stock value'
   if (path.startsWith('/admin/categories')) return 'Categories'
   if (path.startsWith('/admin/collections')) return 'Collections'
   if (path.startsWith('/admin/gifts')) return 'Gift wrapping'
   if (path.startsWith('/admin/landing')) return 'Landing page'
   return 'Admin'
+}
+
+// Detail pages show a back arrow to their list in the mobile top bar.
+function detailBackTarget(path: string) {
+  if (path === '/admin/products/new' || matchPath('/admin/products/:id', path)) return '/admin/products'
+  if (path === '/admin/invoices/new' || matchPath('/admin/invoices/:id', path)) return '/admin/invoices'
+  if (matchPath('/admin/suppliers/:id', path)) return '/admin/suppliers'
+  if (matchPath('/admin/cash/:id', path)) return '/admin/cash'
+  return null
 }
 
 function Shell({ isSuper }: { isSuper: boolean }) {
@@ -195,7 +233,7 @@ function Shell({ isSuper }: { isSuper: boolean }) {
   }, [menuOpen])
 
   const normalized = pathname.replace(/\/+$/, '') || '/admin'
-  const isProductDetail = normalized === '/admin/products/new' || Boolean(matchPath('/admin/products/:id', normalized))
+  const backTarget = detailBackTarget(normalized)
   const moreGroups = NAV.slice(1)
     .map((group) => ({ ...group, items: group.items.filter((item) => isSuper || !item.superOnly) }))
     .filter((group) => group.items.length > 0)
@@ -259,10 +297,10 @@ function Shell({ isSuper }: { isSuper: boolean }) {
 
       {/* Mobile app top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-stone-200/80 bg-white/95 px-3 backdrop-blur-md lg:hidden">
-        {isProductDetail ? (
-          <Link to="/admin/products" className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-stone-700 active:bg-stone-100">
+        {backTarget ? (
+          <Link to={backTarget} className="inline-flex h-10 min-w-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-stone-700 active:bg-stone-100">
             <Icon name="left" size={18} />
-            <span>{a(mobileSectionTitle(normalized))}</span>
+            <span className="truncate">{a(mobileSectionTitle(normalized))}</span>
           </Link>
         ) : (
           <div className="flex min-w-0 items-center gap-2.5 pl-1">
@@ -324,9 +362,9 @@ function Shell({ isSuper }: { isSuper: boolean }) {
             className={cx('flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors active:bg-stone-50', menuOpen || moreActive ? 'text-brand-700' : 'text-stone-500')}
           >
             <span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition-colors', (menuOpen || moreActive) && 'bg-brand-50')}>
-              <Icon name={isSuper ? 'menu' : 'user'} size={20} />
+              <Icon name="menu" size={20} />
             </span>
-            <span>{isSuper ? a('More') : a('Account')}</span>
+            <span>{a('More')}</span>
           </button>
         </div>
       </nav>
@@ -415,6 +453,20 @@ function AdminRoute({ pathname, isSuper }: { pathname: string; isSuper: boolean 
   if (path === '/admin/products/new') return <ProductEditorPage key="new" productId={null} />
   const product = matchPath('/admin/products/:id', path)
   if (product && /^\d+$/.test(product.id)) return <ProductEditorPage key={product.id} productId={Number(product.id)} />
+  if (path === '/admin/invoices') return <InvoicesPage />
+  if (path === '/admin/invoices/new') return <InvoiceEditorPage key="new" invoiceId={null} />
+  const invoice = matchPath('/admin/invoices/:id', path)
+  if (invoice && /^\d+$/.test(invoice.id)) return <InvoiceEditorPage key={invoice.id} invoiceId={Number(invoice.id)} />
+  if (path === '/admin/suppliers') return <SuppliersPage />
+  const supplier = matchPath('/admin/suppliers/:id', path)
+  if (supplier && /^\d+$/.test(supplier.id)) return <SupplierPage key={supplier.id} supplierId={Number(supplier.id)} />
+  if (path === '/admin/cash') return <CashPage />
+  const register = matchPath('/admin/cash/:id', path)
+  if (register && /^\d+$/.test(register.id)) return <CashRegisterPage key={register.id} registerId={Number(register.id)} />
+  if (path === '/admin/expenses') return <ExpensesPage />
+  if (path === '/admin/debts') return <DebtsPage />
+  if (path === '/admin/returns') return <ReturnsPage />
+  if (path === '/admin/stock-cost') return <StockCostPage />
   if (isSuper) {
     if (path === '/admin/categories') return <CategoriesPage />
     if (path === '/admin/collections') return <CollectionsPage />

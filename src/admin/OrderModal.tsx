@@ -3,8 +3,10 @@ import { Icon } from '../components/Icon'
 import { api } from '../lib/api'
 import type { OrderStatus } from '../lib/types'
 import { dateTime, ORDER_STATUS, tmt } from './format'
-import type { AdminOrder } from './types'
-import { Badge, Button, errorText, Field, Input, Modal, useUi } from './ui'
+import { PaymentModal, PaymentsList, ReturnModal, ReturnStatusBadge } from './money'
+import { ReturnDetail } from './pages/ReturnsPage'
+import type { AdminOrder, Dues, ProductReturn } from './types'
+import { Badge, Button, errorText, Field, Input, Modal, useApi, useUi } from './ui'
 import { useT } from './i18n'
 
 const MIN_DELIVERY_FEE = 20
@@ -234,7 +236,88 @@ export function OrderModal({ order, onClose, onChanged }: { order: AdminOrder | 
           </Field>
         </div>
       )}
+
+      {(order.status === 'CONFIRMED' || order.status === 'COMPLETED') && <OrderMoney key={`${order.id}-${order.updatedAt}`} order={order} />}
     </Modal>
+  )
+}
+
+// Payments and returns of a confirmed or completed order.
+function OrderMoney({ order }: { order: AdminOrder }) {
+  const a = useT()
+  const dues = useApi<Dues & { payable: string }>(`/payments/dues?orderId=${order.id}`)
+  const returns = useApi<ProductReturn[]>(`/returns?orderId=${order.id}&limit=100`)
+  const [paying, setPaying] = useState(false)
+  const [returning, setReturning] = useState(false)
+  const [openReturn, setOpenReturn] = useState<ProductReturn | null>(null)
+  const [version, setVersion] = useState(0)
+  const refresh = () => {
+    dues.reload()
+    returns.reload()
+    setVersion((value) => value + 1)
+  }
+  const owed = Number(dues.data?.owed ?? 0)
+
+  return (
+    <div className="mt-4 rounded-xl border border-stone-200 p-3.5 sm:mt-5 sm:rounded-md sm:p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium uppercase tracking-wider text-stone-400">{a('Payments')}</p>
+        {dues.data && (
+          <span className={owed > 0 ? 'text-sm font-semibold text-red-700' : 'text-sm font-semibold text-emerald-700'}>
+            {owed > 0 ? a('Still owed: {amount}', { amount: tmt(owed) }) : owed < 0 ? a('Overpaid by {amount}', { amount: tmt(-owed) }) : a('Paid in full')}
+          </span>
+        )}
+      </div>
+      <PaymentsList query={`orderId=${order.id}`} version={version} onChanged={refresh} />
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:justify-end">
+        {order.status === 'COMPLETED' && (
+          <Button icon="refill" onClick={() => setReturning(true)}>
+            {a('Return items')}
+          </Button>
+        )}
+        <Button variant="primary" onClick={() => setPaying(true)} disabled={!dues.data || Number(dues.data.payable) <= 0}>
+          {a('Record payment')}
+        </Button>
+      </div>
+
+      {returns.data && returns.data.length > 0 && (
+        <>
+          <p className="mb-2 mt-4 text-xs font-medium uppercase tracking-wider text-stone-400">{a('Returns')}</p>
+          <ul className="flex flex-col gap-2">
+            {returns.data.map((item) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => setOpenReturn(item)} className="flex w-full items-center justify-between gap-3 rounded-lg border border-stone-200/80 px-3 py-2.5 text-left active:bg-stone-50">
+                  <span className="text-sm font-medium">
+                    {item.code} · {tmt(item.total)}
+                  </span>
+                  <ReturnStatusBadge status={item.status} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <PaymentModal
+        open={paying}
+        title={a('Payment for order #{id}', { id: order.id })}
+        description={order.fullName}
+        target={{ orderId: order.id }}
+        shopId={order.shopId}
+        suggested={dues.data?.payable}
+        onClose={() => setPaying(false)}
+        onDone={refresh}
+      />
+      <ReturnModal open={returning} source={{ orderId: order.id }} shopId={order.shopId} onClose={() => setReturning(false)} onDone={refresh} />
+      <ReturnDetail
+        productReturn={openReturn}
+        onClose={() => setOpenReturn(null)}
+        onChanged={(updated) => {
+          setOpenReturn(updated)
+          refresh()
+        }}
+      />
+    </div>
   )
 }
 
