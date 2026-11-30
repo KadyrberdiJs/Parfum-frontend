@@ -369,7 +369,7 @@ export const ADMIN_TEXT = {
   'Large pictures at the very top. Slides change every few seconds; each can show one or two pictures side by side.': ['Iň ýokardaky uly suratlar. Slaýdlar birnäçe sekuntdan çalşylýar; her birinde ýanaşyk bir ýa-da iki surat bolup biler.', 'Большие картинки в самом верху. Слайды сменяются каждые несколько секунд; на каждом одна или две картинки рядом.'],
   'Use tall pictures; on phones only the first picture is shown.': ['Beýik suratlary ulanyň; telefonlarda diňe birinji surat görkezilýär.', 'Используйте вертикальные картинки; на телефонах показывается только первая.'],
   'Products in tabs': ['Goýmalardaky harytlar', 'Товары во вкладках'],
-  'A heading, a short text and tabs (e.g. Women / Men / Unisex). Each tab shows four fragrances from its category or collection.': ['Sözbaşy, gysga tekst we goýmalar (meselem Aýallar / Erkekler / Uniseks). Her goýmada öz kategoriýasyndan ýa-da kolleksiýasyndan dört atyr görkezilýär.', 'Заголовок, короткий текст и вкладки (например Женские / Мужские / Унисекс). Каждая вкладка показывает четыре аромата из своей категории или коллекции.'],
+  'A short text and tabs (e.g. Women / Men / Unisex). Each tab shows four fragrances from its category or collection.': ['Gysga tekst we goýmalar (meselem Aýallar / Erkekler / Uniseks). Her goýmada öz kategoriýasyndan ýa-da kolleksiýasyndan dört atyr görkezilýär.', 'Короткий текст и вкладки (например Женские / Мужские / Унисекс). Каждая вкладка показывает четыре аромата из своей категории или коллекции.'],
   'Introduction text': ['Giriş teksti', 'Вступительный текст'],
   'Tab name': ['Goýmanyň ady', 'Название вкладки'],
   'Picture tiles': ['Surat kartoçkalary', 'Плитки с картинками'],

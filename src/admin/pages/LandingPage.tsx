@@ -34,8 +34,8 @@ const TYPES: Record<HomeSectionType, TypeConfig> = {
   },
   PRODUCT_TABS: {
     label: 'Products in tabs',
-    help: 'A heading, a short text and tabs (e.g. Women / Men / Unisex). Each tab shows four fragrances from its category or collection.',
-    fields: ['title', 'body', 'linkLabel', 'linkUrl'],
+    help: 'A short text and tabs (e.g. Women / Men / Unisex). Each tab shows four fragrances from its category or collection.',
+    fields: ['body'],
     labels: { body: 'Introduction text' },
     items: { words: TABS, fields: ['title', 'categoryId', 'collectionId'], labels: { title: 'Tab name' } },
   },

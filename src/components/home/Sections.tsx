@@ -29,20 +29,14 @@ function DashLink({ url, label, className = '' }: { url: string | null; label: s
   )
 }
 
-// "The Refill Edit": centred intro and a switch between categories (or collections), four products each.
+// Centred intro text and a switch between categories (or collections), four products each.
 export function ProductTabsSection({ section }: { section: HomeSection }) {
   const { t, tr } = useI18n()
   const tabs = section.items.filter((item) => item.products?.length)
   const [active, setActive] = useState(0)
   const tab = tabs[active] ?? tabs[0]
   return (
-    <section className="ctn sec intro" aria-labelledby={`s${section.id}`}>
-      {tr(section, 'title') && (
-        <h2 id={`s${section.id}`} className="ttl sec-title">
-          {tr(section, 'title')}
-        </h2>
-      )}
-      <DashLink url={section.linkUrl} label={tr(section, 'linkLabel')} className="mt-s" />
+    <section className="ctn sec intro" aria-label={tr(section, 'title') ?? t.home.collections}>
       <Paragraphs text={tr(section, 'body')} />
       {tabs.length > 1 && (
         <div className="seg" role="tablist" aria-label={t.home.chooseSelection}>
