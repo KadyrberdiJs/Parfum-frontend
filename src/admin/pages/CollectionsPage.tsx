@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { RefillBottle } from '../../components/RefillBottle'
 import { api, ApiError } from '../../lib/api'
+import { cardSrc } from '../../lib/images'
 import type { AdminCollection, AdminProduct } from '../types'
 import { Badge, Button, Card, EMPTY_TRIO, EmptyState, errorText, ErrorNote, Field, IconButton, Input, Loading, Modal, PageHeader, slugify, Toggle, TranslatedField, trio, trioBody, useApi, useUi, type Trio } from '../ui'
 import { useT } from '../i18n'
@@ -178,7 +179,7 @@ export function CollectionsPage() {
 function ProductThumb({ product }: { product?: AdminProduct }) {
   return (
     <span className="flex h-9 w-7 flex-none items-center justify-center overflow-hidden rounded bg-stone-100">
-      {product?.images[0] ? <img src={product.images[0].url} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-8 w-6" />}
+      {product?.images[0] ? <img src={cardSrc(product.images[0])} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-8 w-6" />}
     </span>
   )
 }

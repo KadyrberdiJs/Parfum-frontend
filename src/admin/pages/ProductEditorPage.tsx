@@ -3,6 +3,7 @@ import { Icon } from '../../components/Icon'
 import { api, apiUpload } from '../../lib/api'
 import { useI18n } from '../../i18n'
 import { bottleName } from '../../lib/format'
+import { cardSrc } from '../../lib/images'
 import type { Image } from '../../lib/types'
 import { Link, useRouter } from '../../lib/router'
 import { flattenCategories, shortDate, tmt } from '../format'
@@ -668,7 +669,7 @@ function ImagesCard({ productId, images, onChange }: { productId: number; images
 
   return (
     <ImagesGalleryCard
-      items={images.map((image) => ({ key: String(image.id), url: image.url }))}
+      items={images.map((image) => ({ key: String(image.id), url: cardSrc(image) }))}
       busy={busy}
       onAdd={upload}
       onReorder={reorder}

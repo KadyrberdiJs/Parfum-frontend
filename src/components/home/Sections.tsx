@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { money } from '../../lib/format'
 import { useI18n } from '../../i18n'
+import { bannerSrcSet, detailSrc } from '../../lib/images'
 import { SmartLink } from '../../lib/router'
 import type { GiftPackage, HomeSection } from '../../lib/types'
 import { Icon, isIconName } from '../Icon'
@@ -70,7 +71,7 @@ export function TilesSection({ section }: { section: HomeSection }) {
         const content = (
           <>
             <div className="tile-img">
-              <img src={tile.image!.url} alt={tr(tile, 'title') ?? ''} loading="lazy" />
+              <img src={detailSrc(tile.image!)} alt={tr(tile, 'title') ?? ''} loading="lazy" />
             </div>
             {tr(tile, 'eyebrow') && <span className="tile-over">{tr(tile, 'eyebrow')}</span>}
             {tr(tile, 'title') && <span className="ttl tile-title">{tr(tile, 'title')}</span>}
@@ -108,7 +109,7 @@ export function FeaturedSection({ section }: { section: HomeSection }) {
   return (
     <section className="ctn" aria-labelledby={`s${section.id}`}>
       <div className="look">
-        <div className="look-img">{section.image && <img src={section.image.url} alt={tr(section, 'title') ?? ''} loading="lazy" />}</div>
+        <div className="look-img">{section.image && <img src={section.image.url} srcSet={bannerSrcSet(section.image)} sizes="(max-width: 760px) 100vw, 50vw" alt={tr(section, 'title') ?? ''} loading="lazy" />}</div>
         <div className="look-panel">
           {tr(section, 'eyebrow') && <span className="cap-over">{tr(section, 'eyebrow')}</span>}
           {tr(section, 'title') && (
@@ -168,7 +169,7 @@ function EditorialBody({ section }: { section: HomeSection }) {
       <Paragraphs text={tr(section, 'body')} />
       {section.image && (
         <div className="edit-fig">
-          <img src={section.image.url} alt={tr(section, 'title') ?? ''} loading="lazy" />
+          <img src={detailSrc(section.image)} alt={tr(section, 'title') ?? ''} loading="lazy" />
           {tr(section, 'eyebrow') && (
             <div className="cap-box cap-small">
               <span className="ttl">{tr(section, 'eyebrow')}</span>

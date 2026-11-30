@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, apiUpload } from '../../lib/api'
+import { cardSrc } from '../../lib/images'
 import { tmt } from '../format'
 import type { AdminGiftPackage } from '../types'
 import { Badge, Button, Card, EMPTY_TRIO, EmptyState, errorText, ErrorNote, Field, ImagePicker, Input, Loading, Modal, PageHeader, Toggle, TranslatedField, trio, trioBody, useApi, useUi, type Trio } from '../ui'
@@ -70,7 +71,7 @@ export function GiftPackagesPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((item) => (
             <Card key={item.id} padded={false}>
-              <div className="aspect-[4/3] overflow-hidden rounded-t-xl bg-stone-100 sm:rounded-t-lg">{item.image ? <img src={item.image.url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[13px] text-stone-400">{a('No photo')}</div>}</div>
+              <div className="aspect-[4/3] overflow-hidden rounded-t-xl bg-stone-100 sm:rounded-t-lg">{item.image ? <img src={cardSrc(item.image)} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[13px] text-stone-400">{a('No photo')}</div>}</div>
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium">{item.name}</p>

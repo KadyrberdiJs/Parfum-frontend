@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useI18n } from '../i18n'
 import { activeDiscount, isSoldOut, originalPriceLabel, priceLabel } from '../lib/format'
+import { cardSrc } from '../lib/images'
 import { Link, useRouter } from '../lib/router'
 import type { Product } from '../lib/types'
 import { Icon } from './Icon'
@@ -173,7 +174,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                       onClose()
                     }}
                   >
-                    <span className="thumb">{product.images[0] ? <img src={product.images[0].url} alt="" loading="lazy" decoding="async" /> : <RefillBottle title={product.name} />}</span>
+                    <span className="thumb">{product.images[0] ? <img src={cardSrc(product.images[0])} alt="" loading="lazy" decoding="async" /> : <RefillBottle title={product.name} />}</span>
                     <span className="search-text">
                       <span className="row-gap">
                         <span>{product.name}</span>

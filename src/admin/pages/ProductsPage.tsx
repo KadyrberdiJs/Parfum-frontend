@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefillBottle } from '../../components/RefillBottle'
 import { api } from '../../lib/api'
+import { cardSrc } from '../../lib/images'
 import { Link, useRouter, useSearchParams } from '../../lib/router'
 import { useLoadOnScroll } from '../../lib/useLoadOnScroll'
 import { flattenCategories, LOW_STOCK_ML, tmt } from '../format'
@@ -167,7 +168,7 @@ export function ProductsPage() {
                     <li key={product.id}>
                       <Link to={`/admin/products/${product.id}`} className="flex items-center gap-3 px-4 py-3.5 active:bg-stone-50">
                         <span className={cx('flex h-14 w-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-stone-100', outOfStock && 'opacity-55 grayscale')}>
-                          {product.images[0] ? <img src={product.images[0].url} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-11 w-8" />}
+                          {product.images[0] ? <img src={cardSrc(product.images[0])} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-11 w-8" />}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
@@ -229,7 +230,7 @@ export function ProductsPage() {
                           <td className="px-5 py-3">
                             <div className="flex items-center gap-3">
                               <span className={cx('flex h-12 w-10 flex-none items-center justify-center overflow-hidden rounded bg-stone-100', outOfStock && 'opacity-55 grayscale')}>
-                                {product.images[0] ? <img src={product.images[0].url} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-10 w-8" />}
+                                {product.images[0] ? <img src={cardSrc(product.images[0])} alt="" className="h-full w-full object-cover" /> : <RefillBottle className="h-10 w-8" />}
                               </span>
                               <span>
                                 <span className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 // Shapes returned by the NestJS API. Money arrives as decimal strings ("360.00").
 
-export type Image = { id: number; url: string }
+export type Image = { id: number; url: string; detailUrl: string | null; cardUrl: string | null }
 
 // Turkmen and Russian versions of text fields (nameTk, nameRu…). The plain field is the English text,
 // shown when a translation is empty; read them through useI18n().tr(item, 'name'). Perfume products

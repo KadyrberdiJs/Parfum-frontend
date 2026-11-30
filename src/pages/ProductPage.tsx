@@ -5,6 +5,7 @@ import { RefillBottle } from '../components/RefillBottle'
 import { useI18n } from '../i18n'
 import { api, ApiError } from '../lib/api'
 import { activeDiscount, bottleDetail, bottleName, effectivePrice, isSoldOut, money } from '../lib/format'
+import { detailSrc } from '../lib/images'
 import { Link } from '../lib/router'
 import type { Product } from '../lib/types'
 import { useCart } from '../state/cart'
@@ -187,7 +188,7 @@ function ProductDetail({ product }: { product: Product }) {
                 onClick={() => setLightboxIndex(index)}
               >
                 <img
-                  src={photo.url}
+                  src={detailSrc(photo)}
                   alt={index === 0 ? p.originalBottle(name, product.brand) : ''}
                   loading={index === 0 ? undefined : 'lazy'}
                   decoding="async"

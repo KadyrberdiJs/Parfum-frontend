@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../../i18n'
+import { bannerSrcSet } from '../../lib/images'
 import { SmartLink } from '../../lib/router'
 import type { HomeSection } from '../../lib/types'
 import { Icon } from '../Icon'
@@ -32,12 +33,13 @@ export function HeroSection({ section, priority }: { section: HomeSection; prior
                 <img
                   className="kb"
                   src={slide.image!.url}
+                  srcSet={bannerSrcSet(slide.image!)}
                   alt={tr(slide, 'title') ?? ''}
                   fetchPriority={priority && slideIndex === 0 ? 'high' : undefined}
                   loading={slideIndex === 0 ? undefined : 'lazy'}
                   decoding="async"
                 />
-                {slide.secondaryImage && <img className="kb" src={slide.secondaryImage.url} alt="" loading="lazy" decoding="async" />}
+                {slide.secondaryImage && <img className="kb" src={slide.secondaryImage.url} srcSet={bannerSrcSet(slide.secondaryImage)} alt="" loading="lazy" decoding="async" />}
               </div>
             </div>
           ))}

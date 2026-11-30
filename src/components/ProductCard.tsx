@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n'
 import { activeDiscount, isSoldOut, originalPriceLabel, priceLabel } from '../lib/format'
+import { cardSrc } from '../lib/images'
 import { Link } from '../lib/router'
 import type { Product } from '../lib/types'
 import { RefillBottle } from './RefillBottle'
@@ -18,13 +19,13 @@ export function ProductCard({ product, showPrice = false }: { product: Product; 
       <Link to={`/products/${product.slug}`} className={`pc${soldOut ? ' is-sold-out' : ''}`} aria-label={t.card.aria(name, product.brand, price)}>
         <div className={`pc-img${second ? ' has-hover' : ''}`}>
           {first ? (
-            <img className="pc-a pc-photo" src={first.url} alt="" loading="lazy" />
+            <img className="pc-a pc-photo" src={cardSrc(first)} alt="" loading="lazy" />
           ) : (
             <div className="pc-a pc-art">
               <RefillBottle ml={30} title={name} />
             </div>
           )}
-          {second && <img className="pc-b pc-photo" src={second.url} alt="" loading="lazy" />}
+          {second && <img className="pc-b pc-photo" src={cardSrc(second)} alt="" loading="lazy" />}
           {soldOut ? <span className="pc-tag">{t.card.soldOut}</span> : discount ? <span className="pc-tag pc-tag-sale">-{discount}%</span> : null}
         </div>
         <span className="pc-name">{name}</span>

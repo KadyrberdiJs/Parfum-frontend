@@ -3,6 +3,7 @@ import { RefillBottle } from '../components/RefillBottle'
 import { useI18n } from '../i18n'
 import { api, ApiError } from '../lib/api'
 import { money } from '../lib/format'
+import { cardSrc } from '../lib/images'
 import { isSafeInternalPath, Link, useRouter, useSearchParams } from '../lib/router'
 import type { GiftPackage, Order } from '../lib/types'
 import { useAuth } from '../state/auth'
@@ -386,7 +387,7 @@ function OrderCard({
                 {packages.map((item) => (
                   <label key={item.id} className={`gift-opt${giftId === item.id ? ' on' : ''}`}>
                     <input type="radio" name={`gift-${order.id}`} checked={giftId === item.id} onChange={() => setGiftId(item.id)} />
-                    {item.image && <img src={item.image.url} alt="" className="gift-thumb" />}
+                    {item.image && <img src={cardSrc(item.image)} alt="" className="gift-thumb" />}
                     <span className="gift-text">
                       <span className="row-between">
                         <span>{tr(item, 'name')}</span>

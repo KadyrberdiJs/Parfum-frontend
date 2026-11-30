@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { api, apiUpload } from '../../lib/api'
+import { cardSrc } from '../../lib/images'
 import type { HomeSectionType } from '../../lib/types'
 import type { AdminCategory, AdminCollection, AdminHomeItem, AdminHomeSection, HomeManage } from '../types'
 import { Badge, Button, Card, cx, errorText, ErrorNote, Field, IconButton, ImagePicker, Input, Loading, Modal, PageHeader, Select, Toggle, TranslatedField, useApi, useUi, type Trio } from '../ui'
@@ -390,7 +391,7 @@ function SectionEditor({ section, config, lists, onSaved }: { section: AdminHome
               <li key={item.id}>
                 <div className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:gap-2 sm:py-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:order-2">
-                    {item.image && <img src={item.image.url} alt="" className="h-10 w-8 flex-none rounded object-cover" />}
+                    {item.image && <img src={cardSrc(item.image)} alt="" className="h-10 w-8 flex-none rounded object-cover" />}
                     <button className="min-w-0 flex-1 text-left" onClick={() => setItemOpen(itemOpen === item.id ? null : item.id)}>
                       <span className="block truncate text-sm font-medium text-stone-900">{item.title || item.category?.name || item.collection?.name || a(config.items!.words.untitled)}</span>
                       <span className="block truncate text-xs text-stone-500">{item.eyebrow || item.linkUrl || (item.collection ? `${a('Collection')}: ${item.collection.name}` : item.category ? `${a('Category')}: ${item.category.name}` : '')}</span>
